@@ -24,7 +24,7 @@ struct Parts {
     uint256 signerKey;
 }
 
-/// random players buying VIP, pet eggs and trading post items, strangers sending HYPE, and anyone sweeping, releasing
+/// random players buying VIP, pet eggs and trading post items, strangers sending ETH, and anyone sweeping, releasing
 /// and (the keeper) buying back, in any order. It keeps its own books of what each wallet and the buyback should get.
 contract RevenueHandler is Test {
     ElyfishRevenue internal rev;
@@ -104,7 +104,7 @@ contract RevenueHandler is Test {
         vm.prank(buyer);
         (bool ok,) = address(rev).call{value: a}("");
         require(ok);
-        _book(a, 50, 20, 30);
+        _book(a, 30, 30, 40);
     }
 
     function sweep() external {
@@ -113,8 +113,8 @@ contract RevenueHandler is Test {
         uint256 e = address(eggs).balance;
         uint256 f = tp.feesAccrued();
         rev.sweep();
-        _book(v, 50, 20, 30);
-        _book(e, 50, 20, 30);
+        _book(v, 30, 30, 40);
+        _book(e, 30, 30, 40);
         _book(f, 1, 0, 2);
     }
 
@@ -161,7 +161,7 @@ contract RevenueInvariantTest is Test {
     function setUp() public {
         vm.warp(1_800_000_000);
         (address signer, uint256 signerKey) = makeAddrAndKey("game-server");
-        MockPriceFeed feed = new MockPriceFeed(owner, 8, 25e8, "HYPE / USD");
+        MockPriceFeed feed = new MockPriceFeed(owner, 8, 25e8, "ETH / USD");
         vip = new ElyfishVip(owner, address(feed), 1 hours, 12e8);
         eggs = new ElyfishPetEggs(owner, address(feed), 1 hours, 5e8);
         tp = new ElyfishTradingPost(owner, signer);
@@ -209,8 +209,8 @@ contract RevenueInvariantTest is Test {
         assertEq(token.totalSupply(), SUPPLY - rev.burned());
     }
 
-    /// the buyback's HYPE went to the pool, nowhere else
-    function invariant_buyback_hype_reached_the_router() public view {
+    /// the buyback's ETH went to the pool, nowhere else
+    function invariant_buyback_eth_reached_the_router() public view {
         assertEq(address(router).balance, rev.buybackSpent());
     }
 

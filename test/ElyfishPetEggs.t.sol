@@ -8,7 +8,7 @@ import {ElyfishPetEggs} from "../src/ElyfishPetEggs.sol";
 import {MockPriceFeed} from "../src/testnet/MockPriceFeed.sol";
 import {RawFeed} from "./ElyfishVip.t.sol";
 
-/// a wallet that refuses HYPE (to see refunds and withdrawals fail cleanly)
+/// a wallet that refuses ETH (to see refunds and withdrawals fail cleanly)
 contract EggNoReceive {
     function buy(ElyfishPetEggs eggs, uint256 packs) external payable {
         eggs.buy{value: msg.value}(packs);
@@ -43,7 +43,7 @@ contract ElyfishPetEggsTest is Test {
 
     function setUp() public {
         vm.warp(T0);
-        feed = new MockPriceFeed(owner, 8, 25e8, "HYPE / USD");
+        feed = new MockPriceFeed(owner, 8, 25e8, "ETH / USD");
         eggs = new ElyfishPetEggs(owner, address(feed), 1 hours, PRICE);
         vm.deal(alice, 1_000_000 ether);
         vm.deal(bob, 1_000_000 ether);
@@ -87,8 +87,8 @@ contract ElyfishPetEggsTest is Test {
 
     // ── price ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-    function test_quote_is_5_dollars_in_hype() public view {
-        // $5 at $25 a HYPE = 0.2 HYPE
+    function test_quote_is_5_dollars_in_eth() public view {
+        // $5 at $25 an ETH = 0.2 ETH
         assertEq(eggs.quote(1), 0.2 ether);
         assertEq(eggs.quote(10), 2 ether);
     }

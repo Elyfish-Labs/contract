@@ -7,15 +7,16 @@ import {MockPriceFeed} from "../src/testnet/MockPriceFeed.sol";
 
 /// Deploys Elyfish Collection with the skins of skins.json.
 ///   PRIVATE_KEY   the deployer, also the owner and the royalty receiver
-///   FEED          the HYPE / USD feed (Chainlink). Unset on a testnet without one: a MockPriceFeed is deployed,
-///                 starting at HYPE_USD (8 decimals; default $51.28) — its owner moves it (setAnswer)
+///   FEED          the ETH / USD feed (Chainlink). Unset on a testnet without one: a MockPriceFeed is deployed,
+///                 starting at ETH_USD (8 decimals; default $1,679) — its owner (or its updater) moves it (setAnswer),
+///                 and on a testnet it reports every answer as fresh (FRESH, default on with a mock: setFresh)
 ///   STALENESS     the oldest feed answer a mint accepts, seconds (default 1 day; a mock: 7 days)
 ///   BASE_URI / CONTRACT_URI   the metadata on the CDN
 ///   LAUNCH        when the first round starts (one legendary and one epic on sale), a Unix time (default: now)
 ///   PERIOD        how long a round lasts, seconds (default 604,800 = one week)
 ///   PER_ROUND     how many skins are on sale in a round (default 2)
 ///
-///   forge script script/Deploy.s.sol --rpc-url elysium_testnet --broadcast
+///   forge script script/Deploy.s.sol --rpc-url robinhood_testnet --broadcast
 contract Deploy is Script {
     function run() external returns (ElyfishSkins nft, address feed) {
         uint256 key = vm.envUint("PRIVATE_KEY");
@@ -39,7 +40,8 @@ contract Deploy is Script {
         uint256 staleness = vm.envOr("STALENESS", mock ? uint256(7 days) : uint256(1 days));
 
         vm.startBroadcast(key);
-        if (mock) feed = address(new MockPriceFeed(me, 8, int256(vm.envOr("HYPE_USD", uint256(5128e6))), "HYPE / USD (testnet mock)"));
+        if (mock) feed = address(new MockPriceFeed(me, 8, int256(vm.envOr("ETH_USD", uint256(1679e8))), "ETH / USD (testnet mock)"));
+        if (mock && vm.envOr("FRESH", true)) MockPriceFeed(feed).setFresh(true);
         nft = new ElyfishSkins(
             me,
             feed,

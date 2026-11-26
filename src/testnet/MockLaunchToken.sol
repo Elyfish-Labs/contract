@@ -3,7 +3,7 @@ pragma solidity 0.8.28;
 
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 
-/// @title A stand-in for the game token on a testnet (Montra launches on Elysium mainnet only)
+/// @title A stand-in for the game token on a testnet (the real one launches on mainnet only)
 /// @notice A plain ERC-20 with the one extra a Montra LaunchToken has that the buyback uses: burn(amount) of the
 /// caller's own tokens. The whole supply is minted once, to whoever deploys it (who seeds the mock router).
 contract MockLaunchToken is ERC20 {

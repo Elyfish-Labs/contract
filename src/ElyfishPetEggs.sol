@@ -8,8 +8,8 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {AggregatorV3Interface} from "./interfaces/AggregatorV3Interface.sol";
 
-/// @title Elyfish Pet Eggs — packs of 10 pet eggs for the game's pet gacha, bought with HYPE
-/// @notice A pack is 10 eggs at a flat US-dollar price, paid in the chain's native coin (HYPE) at the HYPE / USD rate of
+/// @title Elyfish Pet Eggs — packs of 10 pet eggs for the game's pet gacha, bought with ETH
+/// @notice A pack is 10 eggs at a flat US-dollar price, paid in the chain's native coin (ETH) at the ETH / USD rate of
 /// a Chainlink price feed. The contract only counts the packs each wallet ever got (`packsOf`, never goes down); the
 /// game server reads that count, gives the wallet's game account 10 eggs for every pack it has not given yet, and
 /// hatches them with the game's odds. The owner can also give packs away (`grant`).
@@ -28,7 +28,7 @@ contract ElyfishPetEggs is Ownable2Step, Pausable, ReentrancyGuard {
     /// @notice the price of one pack, USD with 8 decimals
     uint256 public usdPrice;
     AggregatorV3Interface public priceFeed;
-    /// @notice the oldest HYPE / USD answer a purchase accepts, in seconds
+    /// @notice the oldest ETH / USD answer a purchase accepts, in seconds
     uint256 public maxStaleness;
     /// @notice every pack a wallet ever got, bought or given (only goes up)
     mapping(address wallet => uint256) public packsOf;
@@ -50,7 +50,7 @@ contract ElyfishPetEggs is Ownable2Step, Pausable, ReentrancyGuard {
     error TransferFailed();
 
     /// @param owner_ who sets the price, gives packs away and withdraws
-    /// @param feed a HYPE / USD price feed (Chainlink AggregatorV3)
+    /// @param feed an ETH / USD price feed (Chainlink AggregatorV3)
     /// @param maxStaleness_ the oldest answer accepted, seconds (1 .. 7 days)
     /// @param usd the price of one pack of 10 eggs, USD with 8 decimals ($5 = 5e8)
     constructor(address owner_, address feed, uint256 maxStaleness_, uint256 usd) Ownable(owner_) {
@@ -60,12 +60,12 @@ contract ElyfishPetEggs is Ownable2Step, Pausable, ReentrancyGuard {
 
     // ── buying ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-    /// @notice buy `packs` packs of 10 eggs for yourself; HYPE sent above the price comes back
+    /// @notice buy `packs` packs of 10 eggs for yourself; ETH sent above the price comes back
     function buy(uint256 packs) external payable {
         buyFor(msg.sender, packs);
     }
 
-    /// @notice buy `packs` packs for any wallet (a gift); HYPE sent above the price comes back to the payer
+    /// @notice buy `packs` packs for any wallet (a gift); ETH sent above the price comes back to the payer
     function buyFor(address wallet, uint256 packs) public payable whenNotPaused nonReentrant {
         if (wallet == address(0)) revert ZeroAddress();
         uint256 cost = quote(packs);
@@ -76,16 +76,16 @@ contract ElyfishPetEggs is Ownable2Step, Pausable, ReentrancyGuard {
         if (msg.value > cost) _send(payable(msg.sender), msg.value - cost);
     }
 
-    /// @notice what `packs` packs cost now, in HYPE (wei, 18 decimals), rounded up
+    /// @notice what `packs` packs cost now, in ETH (wei, 18 decimals), rounded up
     function quote(uint256 packs) public view returns (uint256) {
         if (packs == 0 || packs > MAX_PACKS) revert BadPacks(packs);
-        (uint256 rate, uint8 dec) = hypeUsd();
-        // usd (8 decimals) / rate (dec decimals) HYPE, as wei: usd · 10^dec · 10^18 / (rate · 10^8)
+        (uint256 rate, uint8 dec) = ethUsd();
+        // usd (8 decimals) / rate (dec decimals) ETH, as wei: usd · 10^dec · 10^18 / (rate · 10^8)
         return Math.mulDiv(usdPrice * packs * 10 ** dec, 1e18, rate * 1e8, Math.Rounding.Ceil);
     }
 
-    /// @notice the HYPE / USD rate from the feed, checked: positive, from a finished round, not too old
-    function hypeUsd() public view returns (uint256 rate, uint8 dec) {
+    /// @notice the ETH / USD rate from the feed, checked: positive, from a finished round, not too old
+    function ethUsd() public view returns (uint256 rate, uint8 dec) {
         (uint80 roundId, int256 answer,, uint256 updatedAt, uint80 answeredInRound) = priceFeed.latestRoundData();
         if (answer <= 0) revert BadPrice();
         if (answeredInRound < roundId || updatedAt == 0 || updatedAt > block.timestamp || block.timestamp - updatedAt > maxStaleness) {
@@ -133,7 +133,7 @@ contract ElyfishPetEggs is Ownable2Step, Pausable, ReentrancyGuard {
         _unpause();
     }
 
-    /// @notice send all the HYPE paid for eggs to `to`
+    /// @notice send all the ETH paid for eggs to `to`
     function withdraw(address payable to) external onlyOwner nonReentrant {
         if (to == address(0)) revert ZeroAddress();
         uint256 amount = address(this).balance;

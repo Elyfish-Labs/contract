@@ -5,7 +5,7 @@ import {Test} from "forge-std/Test.sol";
 import {ElyfishSkins} from "../src/ElyfishSkins.sol";
 import {MockPriceFeed} from "../src/testnet/MockPriceFeed.sol";
 
-/// the collection as it ships (skins.json), a $25 HYPE feed with 8 decimals, and some players with HYPE
+/// the collection as it ships (skins.json), a $25 ETH feed with 8 decimals, and some players with ETH
 abstract contract Base is Test {
     ElyfishSkins internal nft;
     MockPriceFeed internal feed;
@@ -35,7 +35,7 @@ abstract contract Base is Test {
             rarities.push(uint8(r[i]));
             supplies.push(uint16(s[i]));
         }
-        feed = new MockPriceFeed(owner, 8, 25e8, "HYPE / USD");
+        feed = new MockPriceFeed(owner, 8, 25e8, "ETH / USD");
         nft = deploy(address(feed));
         vm.deal(alice, 1_000_000 ether);
         vm.deal(bob, 1_000_000 ether);

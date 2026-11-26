@@ -4,7 +4,7 @@ pragma solidity 0.8.28;
 import {Test} from "forge-std/Test.sol";
 import {ElyfishTradingPost} from "../src/ElyfishTradingPost.sol";
 
-/// a seller wallet that sometimes refuses HYPE (its sales are credited)
+/// a seller wallet that sometimes refuses ETH (its sales are credited)
 contract MoodySeller {
     bool public open;
 
@@ -27,7 +27,7 @@ contract TradeHandler is Test {
     address internal owner;
     uint256 internal signerKey;
     uint256 internal evilKey;
-    address payable[4] internal sellers;   // two wallets, two contracts that may refuse HYPE
+    address payable[4] internal sellers;   // two wallets, two contracts that may refuse ETH
     address[3] internal buyers;
     uint256 public constant N = 24;   // listings the server signed
     ElyfishTradingPost.Listing[N] internal ls;
@@ -189,7 +189,7 @@ contract TradingPostInvariantTest is Test {
         targetSelector(FuzzSelector({addr: address(h), selectors: sel}));
     }
 
-    /// the HYPE held is exactly the fees not yet withdrawn plus what sellers are still owed
+    /// the ETH held is exactly the fees not yet withdrawn plus what sellers are still owed
     function invariant_balance_is_fees_plus_owed() public view {
         assertEq(address(tp).balance, tp.feesAccrued() + tp.totalOwed());
     }

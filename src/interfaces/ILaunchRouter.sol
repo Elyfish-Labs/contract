@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.28;
 
-/// @notice Uniswap v4's pool key, as Montra's LaunchRouter takes it (native HYPE is the zero address)
+/// @notice Uniswap v4's pool key, as Montra's LaunchRouter takes it (native ETH is the zero address)
 struct PoolKey {
     address currency0;
     address currency1;

@@ -16,7 +16,7 @@ import {AggregatorV3Interface} from "./interfaces/AggregatorV3Interface.sol";
 /// @title Elyfish Collection — rod and bobber skins of the game Elyfish (elyfish.xyz), one ERC-721 collection
 /// @notice 10,000 unique tokens. Every skin owns a fixed block of token ids (its supply), so a token's skin, rarity
 /// and serial number follow from its id alone and can never change ("Moon Katana #12 / 50"). The buyer picks the
-/// skin; the price is set in US dollars per rarity and paid in the chain's native coin (HYPE) at the HYPE / USD rate
+/// skin; the price is set in US dollars per rarity and paid in the chain's native coin (ETH) at the ETH / USD rate
 /// of a Chainlink price feed. The metadata (JSON + image) lives on the game's CDN: the look and the in-game bonus
 /// there may be updated, which is announced to marketplaces with the ERC-4906 events.
 /// The skins are not all on sale at once: they take turns. Time runs in rounds of `period` (one week) from the
@@ -69,7 +69,7 @@ contract ElyfishSkins is ERC721, ERC2981, Ownable2Step, Pausable, ReentrancyGuar
     /// @notice the price of one token of each rarity, USD with 8 decimals (0 = free)
     uint256[RARITIES] public usdPrice;
     AggregatorV3Interface public priceFeed;
-    /// @notice the oldest HYPE / USD answer a mint accepts, in seconds
+    /// @notice the oldest ETH / USD answer a mint accepts, in seconds
     uint256 public maxStaleness;
     string private _baseTokenURI;
     string private _contractURI;
@@ -113,7 +113,7 @@ contract ElyfishSkins is ERC721, ERC2981, Ownable2Step, Pausable, ReentrancyGuar
     error NotOnSale(uint256 skinId);
 
     /// @param owner_ who manages the collection (prices, feed, metadata, funds)
-    /// @param feed the HYPE / USD price feed (Chainlink, or MockPriceFeed on a testnet without one)
+    /// @param feed the ETH / USD price feed (Chainlink, or MockPriceFeed on a testnet without one)
     /// @param maxStaleness_ the oldest feed answer accepted (seconds)
     /// @param baseURI_ the metadata folder, ending in "/" (token n → baseURI_ + n + ".json")
     /// @param contractURI_ the collection's own metadata (OpenSea)
@@ -204,10 +204,10 @@ contract ElyfishSkins is ERC721, ERC2981, Ownable2Step, Pausable, ReentrancyGuar
 
     // ------------------------------------------------------------------ minting
 
-    /// @notice mint `quantity` tokens of one skin, paying in HYPE. Pay hypePrice(skinId, quantity) or a little more
+    /// @notice mint `quantity` tokens of one skin, paying in ETH. Pay ethPrice(skinId, quantity) or a little more
     /// (the rate may move before the transaction lands): whatever is above the price comes back at once.
     function mint(uint256 skinId, uint256 quantity) external payable whenNotPaused nonReentrant {
-        uint256 cost = hypePrice(skinId, quantity);
+        uint256 cost = ethPrice(skinId, quantity);
         if (msg.value < cost) revert Underpaid(cost, msg.value);
         uint256 first = _mintSkin(msg.sender, skinId, quantity);
         emit SkinsMinted(msg.sender, skinId, first, quantity, cost);
@@ -221,18 +221,18 @@ contract ElyfishSkins is ERC721, ERC2981, Ownable2Step, Pausable, ReentrancyGuar
         emit SkinsMinted(to, skinId, first, quantity, 0);
     }
 
-    /// @notice what `quantity` tokens of this skin cost now, in HYPE (wei, 18 decimals), rounded up
-    function hypePrice(uint256 skinId, uint256 quantity) public view returns (uint256) {
+    /// @notice what `quantity` tokens of this skin cost now, in ETH (wei, 18 decimals), rounded up
+    function ethPrice(uint256 skinId, uint256 quantity) public view returns (uint256) {
         if (quantity == 0 || quantity > MAX_PER_TX) revert BadQuantity(quantity);
         uint256 usd = usdPrice[_skin(skinId).rarity] * quantity;
         if (usd == 0) return 0;
-        (uint256 rate, uint8 dec) = hypeUsd();
-        // usd (8 decimals) / rate (dec decimals) HYPE, as wei: usd · 10^dec · 10^18 / (rate · 10^8)
+        (uint256 rate, uint8 dec) = ethUsd();
+        // usd (8 decimals) / rate (dec decimals) ETH, as wei: usd · 10^dec · 10^18 / (rate · 10^8)
         return Math.mulDiv(usd * 10 ** dec, 1e18, rate * 1e8, Math.Rounding.Ceil);
     }
 
-    /// @notice the HYPE / USD rate from the feed, checked: positive, from a finished round, not too old
-    function hypeUsd() public view returns (uint256 rate, uint8 dec) {
+    /// @notice the ETH / USD rate from the feed, checked: positive, from a finished round, not too old
+    function ethUsd() public view returns (uint256 rate, uint8 dec) {
         (uint80 roundId, int256 answer,, uint256 updatedAt, uint80 answeredInRound) = priceFeed.latestRoundData();
         if (answer <= 0) revert BadPrice();
         if (answeredInRound < roundId || updatedAt == 0 || updatedAt > block.timestamp || block.timestamp - updatedAt > maxStaleness) {

@@ -114,7 +114,7 @@ contract SkinsScheduleTest is Base {
     function test_OnlyTheRoundsSkinsMint() public {
         (uint256 a, uint256 b) = pairOf(fresh);
         for (uint256 i = 0; i < SKINS; i++) {
-            uint256 cost = fresh.hypePrice(i, 1);
+            uint256 cost = fresh.ethPrice(i, 1);
             if (i != a && i != b) vm.expectRevert(abi.encodeWithSelector(ElyfishSkins.NotOnSale.selector, i));
             vm.prank(alice);
             fresh.mint{value: cost}(i, 1);
@@ -131,7 +131,7 @@ contract SkinsScheduleTest is Base {
         (uint256 a, uint256 b) = pairOf(fresh);
         uint256 end = startOf(fresh, 1);
         goTo(end - 1);
-        uint256 cost = fresh.hypePrice(a, 1);
+        uint256 cost = fresh.ethPrice(a, 1);
         vm.prank(alice);
         fresh.mint{value: cost}(a, 1);   // the last second of its week
         goTo(end);
@@ -143,7 +143,7 @@ contract SkinsScheduleTest is Base {
         vm.expectRevert(abi.encodeWithSelector(ElyfishSkins.NotOnSale.selector, b));
         vm.prank(alice);
         fresh.mint{value: 1_000 ether}(b, 1);
-        uint256 costC = fresh.hypePrice(c, 1);
+        uint256 costC = fresh.ethPrice(c, 1);
         vm.prank(alice);
         fresh.mint{value: costC}(c, 1);
         assertEq(fresh.balanceOf(alice), 2);
@@ -152,7 +152,7 @@ contract SkinsScheduleTest is Base {
     /// what was not sold out in its week comes back on sale when the order starts again — with the stock it had left
     function test_AnUnsoldSkinComesBackInTheNextCycle() public {
         (uint256 a,) = pairOf(fresh);   // the legendary: 50 tokens
-        uint256 cost = fresh.hypePrice(a, 20);
+        uint256 cost = fresh.ethPrice(a, 20);
         vm.prank(alice);
         fresh.mint{value: cost}(a, 20);
         assertEq(fresh.remaining(a), 30);
@@ -164,9 +164,9 @@ contract SkinsScheduleTest is Base {
         goTo(startOf(fresh, ROUNDS));
         assertTrue(fresh.isOpen(a));
         vm.startPrank(bob);
-        fresh.mint{value: fresh.hypePrice(a, 20)}(a, 20);
-        fresh.mint{value: fresh.hypePrice(a, 10)}(a, 10);
-        uint256 one = fresh.hypePrice(a, 1);
+        fresh.mint{value: fresh.ethPrice(a, 20)}(a, 20);
+        fresh.mint{value: fresh.ethPrice(a, 10)}(a, 10);
+        uint256 one = fresh.ethPrice(a, 1);
         vm.expectRevert(abi.encodeWithSelector(ElyfishSkins.SoldOut.selector, a, 0));
         fresh.mint{value: one}(a, 1);
         vm.stopPrank();
@@ -186,14 +186,14 @@ contract SkinsScheduleTest is Base {
         c.round();
         for (uint256 i = 0; i < SKINS; i++) {
             assertFalse(c.isOpen(i));
-            uint256 cost = c.hypePrice(i, 1);
+            uint256 cost = c.ethPrice(i, 1);
             vm.expectRevert(abi.encodeWithSelector(ElyfishSkins.NotOnSale.selector, i));
             vm.prank(alice);
             c.mint{value: cost}(i, 1);
         }
         goTo(at);
         (uint256 a,) = pairOf(c);
-        uint256 costA = c.hypePrice(a, 1);
+        uint256 costA = c.ethPrice(a, 1);
         vm.prank(alice);
         c.mint{value: costA}(a, 1);
         checkRotation(c, rarities);
@@ -305,7 +305,7 @@ contract SkinsScheduleTest is Base {
         assertTrue(closesAt > t && closesAt - t <= 7 days);
         bool onSale = ids[0] == skinId || ids[1] == skinId;
         assertEq(fresh.isOpen(skinId), onSale);
-        uint256 cost = fresh.hypePrice(skinId, qty);
+        uint256 cost = fresh.ethPrice(skinId, qty);
         if (!onSale) vm.expectRevert(abi.encodeWithSelector(ElyfishSkins.NotOnSale.selector, skinId));
         vm.prank(alice);
         fresh.mint{value: cost}(skinId, qty);
@@ -397,7 +397,7 @@ contract ScheduleHandler is Test {
         qty = bound(qty, 1, 20);
         vm.prank(owner);
         feed.setAnswer(25e8);   // (a fresh price: the only things in the way are the rotation, the stock or a pause)
-        uint256 cost = nft.hypePrice(skinId, qty);
+        uint256 cost = nft.ethPrice(skinId, qty);
         bool onSale = _onSale(skinId);
         bool stock = nft.remaining(skinId) >= qty;
         vm.deal(p, cost);

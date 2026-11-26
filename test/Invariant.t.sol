@@ -14,8 +14,8 @@ contract Handler is Test {
     MockPriceFeed public feed;
     address public owner;
     address[] public players;
-    uint256 public ghostPaid;       // HYPE the contract kept from mints
-    uint256 public ghostWithdrawn;  // HYPE the owner took out
+    uint256 public ghostPaid;       // ETH the contract kept from mints
+    uint256 public ghostWithdrawn;  // ETH the owner took out
     uint256 public ghostMinted;     // tokens minted, by any way
     mapping(uint256 => uint256) public ghostSkinOf;   // token id → the skin it was minted as (+1; 0 = never minted)
     mapping(uint256 => uint256) public ghostMintedOf; // skin → how many minted
@@ -40,7 +40,7 @@ contract Handler is Test {
         qty = bound(qty, 1, 20);
         extra = bound(extra, 0, 10 ether);
         uint256 cost;
-        try nft.hypePrice(skinId, qty) returns (uint256 c) { cost = c; } catch { return; }   // (stale / paused feed: nothing)
+        try nft.ethPrice(skinId, qty) returns (uint256 c) { cost = c; } catch { return; }   // (stale / paused feed: nothing)
         ElyfishSkins.Skin memory s = nft.skin(skinId);
         if (!nft.paused() && s.supply - s.minted >= qty) ghostOpenTries++;
         vm.deal(p, cost + extra);
@@ -59,7 +59,7 @@ contract Handler is Test {
         skinId = bound(skinId, 0, 41);
         qty = bound(qty, 1, 20);
         uint256 cost;
-        try nft.hypePrice(skinId, qty) returns (uint256 c) { cost = c; } catch { return; }
+        try nft.ethPrice(skinId, qty) returns (uint256 c) { cost = c; } catch { return; }
         if (cost == 0) return;
         short = bound(short, 1, cost);
         vm.deal(p, cost - short);
@@ -166,7 +166,7 @@ contract InvariantTest is Base {
         assertLe(nft.totalSupply(), nft.MAX_SUPPLY());
     }
 
-    /// the contract holds exactly what mints paid minus what was withdrawn: no HYPE appears or vanishes
+    /// the contract holds exactly what mints paid minus what was withdrawn: no ETH appears or vanishes
     function invariant_FundsAddUp() public view {
         assertEq(address(nft).balance, h.ghostPaid() - h.ghostWithdrawn());
     }
@@ -203,7 +203,7 @@ contract InvariantTest is Base {
         if (h.ghostOpenTries() > 0) assertGt(h.ghostMinted(), 0);
     }
 
-    /// nobody but the owner ever changed a setting or took the HYPE
+    /// nobody but the owner ever changed a setting or took the ETH
     function invariant_OnlyTheOwner() public view {
         assertEq(h.strangerWins(), 0);
         assertEq(nft.owner(), owner);

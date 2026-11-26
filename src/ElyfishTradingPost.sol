@@ -8,19 +8,19 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 import {EIP712} from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
 import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
 
-/// @title Elyfish Trading Post — game items sold between players for HYPE
+/// @title Elyfish Trading Post — game items sold between players for ETH
 /// @notice The items themselves (fish, ores, meat, harvest, seeds, food) live in the game. When a player lists some for
-/// HYPE, the game server takes them out of the seller's bag and signs the listing (EIP-712: id, seller, price, expiry).
+/// ETH, the game server takes them out of the seller's bag and signs the listing (EIP-712: id, seller, price, expiry).
 /// A buyer pays that price here, once: 3 % goes to the trading post, 97 % to the seller, anything sent above the price
 /// comes back. The game server then reads this contract (status, buyerOf) and gives the items to the buyer's account —
 /// or back to the seller once the listing was cancelled here, or ran out without a sale.
 /// Nothing here can be bought twice, after it was cancelled, after its expiry, without the server's signature, or for
-/// less than its price; the HYPE held is always exactly the fees not yet withdrawn plus what sellers are still owed.
+/// less than its price; the ETH held is always exactly the fees not yet withdrawn plus what sellers are still owed.
 contract ElyfishTradingPost is Ownable2Step, Pausable, ReentrancyGuard, EIP712 {
     /// @notice the trading post's cut of every sale: 3 %
     uint256 public constant FEE_BPS = 300;
     uint256 public constant BPS = 10_000;
-    /// @notice prices between 0.000001 and 1,000,000 HYPE
+    /// @notice prices between 0.000001 and 1,000,000 ETH
     uint256 public constant MIN_PRICE = 1e12;
     uint256 public constant MAX_PRICE = 1_000_000 ether;
     /// @notice a listing can't run longer than this from when it is bought or cancelled (a signature far in the future is
@@ -33,7 +33,7 @@ contract ElyfishTradingPost is Ownable2Step, Pausable, ReentrancyGuard, EIP712 {
     struct Listing {
         uint256 id; // the game server's listing number
         address seller; // the seller's wallet (the game account's)
-        uint256 price; // in wei of HYPE, the whole listing
+        uint256 price; // in wei of ETH, the whole listing
         uint64 expiry; // unix seconds: no sale after this
     }
 
@@ -50,7 +50,7 @@ contract ElyfishTradingPost is Ownable2Step, Pausable, ReentrancyGuard, EIP712 {
     address public signer;
     mapping(uint256 id => Status) public status;
     mapping(uint256 id => address) public buyerOf;
-    /// @notice HYPE a seller is owed (only when sending it straight away did not work)
+    /// @notice ETH a seller is owed (only when sending it straight away did not work)
     mapping(address seller => uint256) public owed;
     uint256 public totalOwed;
     /// @notice the trading post's fees not yet withdrawn
@@ -116,7 +116,7 @@ contract ElyfishTradingPost is Ownable2Step, Pausable, ReentrancyGuard, EIP712 {
         emit Cancelled(l.id, msg.sender);
     }
 
-    /// @notice a seller takes the HYPE that could not be sent to them at the sale
+    /// @notice a seller takes the ETH that could not be sent to them at the sale
     function withdrawOwed() external nonReentrant {
         uint256 amount = owed[msg.sender];
         if (amount == 0) revert NothingOwed();
@@ -157,7 +157,7 @@ contract ElyfishTradingPost is Ownable2Step, Pausable, ReentrancyGuard, EIP712 {
         _unpause();
     }
 
-    /// @notice the trading post's fees to `to` — never the sellers' owed HYPE
+    /// @notice the trading post's fees to `to` — never the sellers' owed ETH
     function withdrawFees(address payable to) external onlyOwner nonReentrant {
         if (to == address(0)) revert ZeroAddress();
         uint256 amount = feesAccrued;

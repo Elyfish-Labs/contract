@@ -6,7 +6,7 @@ import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
 import {ElyfishTradingPost} from "../src/ElyfishTradingPost.sol";
 
-/// a seller wallet that refuses HYPE (its sales are credited, withdrawn later from a wallet that can take it)
+/// a seller wallet that refuses ETH (its sales are credited, withdrawn later from a wallet that can take it)
 contract RefusingSeller {
     bool public open;
 

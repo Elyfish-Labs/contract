@@ -12,7 +12,7 @@ import {AggregatorV3Interface} from "./interfaces/AggregatorV3Interface.sol";
 /// @title Elyfish VIP — the game's VIP membership, kept on chain
 /// @notice A wallet is VIP while `vipUntil(wallet)` is in the future; the game server reads that number and gives the
 /// perks (more bag slots, XP and sell price, unlimited auto sell / auto fishing, the badge). VIP is sold in periods of
-/// 30 days at a flat US-dollar price, paid in the chain's native coin (HYPE) at the HYPE / USD rate of a Chainlink price
+/// 30 days at a flat US-dollar price, paid in the chain's native coin (ETH) at the ETH / USD rate of a Chainlink price
 /// feed. More time adds on to what is left, up to a year ahead. The owner can also give VIP away: straight to a list of
 /// wallets (`grant`), or as an airdrop the eligible wallets claim themselves (`claimAirdrop`, a Merkle tree of wallets).
 /// Longer purchases can be cheaper for a while: the owner opens a discount for 90, 180 and 360 days (3, 6 and 12 periods
@@ -45,7 +45,7 @@ contract ElyfishVip is Ownable2Step, Pausable, ReentrancyGuard {
     /// @notice the price of one 30-day period, USD with 8 decimals
     uint256 public usdPrice;
     AggregatorV3Interface public priceFeed;
-    /// @notice the oldest HYPE / USD answer a purchase accepts, in seconds
+    /// @notice the oldest ETH / USD answer a purchase accepts, in seconds
     uint256 public maxStaleness;
     /// @notice when each wallet's VIP ends (unix seconds; 0 = never had it)
     mapping(address wallet => uint64) public vipUntil;
@@ -91,7 +91,7 @@ contract ElyfishVip is Ownable2Step, Pausable, ReentrancyGuard {
     error TransferFailed();
 
     /// @param owner_ who sets the price, gives VIP away and withdraws
-    /// @param feed a HYPE / USD price feed (Chainlink AggregatorV3)
+    /// @param feed an ETH / USD price feed (Chainlink AggregatorV3)
     /// @param maxStaleness_ the oldest answer accepted, seconds (1 .. 7 days)
     /// @param usd the price of one 30-day period, USD with 8 decimals ($12 = 12e8)
     constructor(address owner_, address feed, uint256 maxStaleness_, uint256 usd) Ownable(owner_) {
@@ -101,12 +101,12 @@ contract ElyfishVip is Ownable2Step, Pausable, ReentrancyGuard {
 
     // ── buying ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-    /// @notice buy `periods` × 30 days of VIP for yourself; HYPE sent above the price comes back
+    /// @notice buy `periods` × 30 days of VIP for yourself; ETH sent above the price comes back
     function buy(uint256 periods) external payable {
         buyFor(msg.sender, periods);
     }
 
-    /// @notice buy `periods` × 30 days of VIP for any wallet (a gift); HYPE sent above the price comes back to the payer
+    /// @notice buy `periods` × 30 days of VIP for any wallet (a gift); ETH sent above the price comes back to the payer
     function buyFor(address wallet, uint256 periods) public payable whenNotPaused nonReentrant {
         if (wallet == address(0)) revert ZeroAddress();
         uint256 cost = quote(periods);
@@ -118,12 +118,12 @@ contract ElyfishVip is Ownable2Step, Pausable, ReentrancyGuard {
         if (msg.value > cost) _send(payable(msg.sender), msg.value - cost);
     }
 
-    /// @notice what `periods` × 30 days cost now, in HYPE (wei, 18 decimals), rounded up — the discount for a longer
+    /// @notice what `periods` × 30 days cost now, in ETH (wei, 18 decimals), rounded up — the discount for a longer
     /// purchase already taken off while it runs
     function quote(uint256 periods) public view returns (uint256) {
         if (periods == 0 || periods > MAX_PERIODS) revert BadPeriods(periods);
-        (uint256 rate, uint8 dec) = hypeUsd();
-        // usd (8 decimals) / rate (dec decimals) HYPE, as wei: usd · 10^dec · 10^18 / (rate · 10^8); of that, the share
+        (uint256 rate, uint8 dec) = ethUsd();
+        // usd (8 decimals) / rate (dec decimals) ETH, as wei: usd · 10^dec · 10^18 / (rate · 10^8); of that, the share
         // left after the discount: (BPS − discount) / BPS
         return Math.mulDiv(usdPrice * periods * (BPS - discountBps(periods)) * 10 ** dec, 1e18, rate * 1e8 * BPS, Math.Rounding.Ceil);
     }
@@ -143,8 +143,8 @@ contract ElyfishVip is Ownable2Step, Pausable, ReentrancyGuard {
         return usdPrice * periods * (BPS - discountBps(periods)) / BPS;
     }
 
-    /// @notice the HYPE / USD rate from the feed, checked: positive, from a finished round, not too old
-    function hypeUsd() public view returns (uint256 rate, uint8 dec) {
+    /// @notice the ETH / USD rate from the feed, checked: positive, from a finished round, not too old
+    function ethUsd() public view returns (uint256 rate, uint8 dec) {
         (uint80 roundId, int256 answer,, uint256 updatedAt, uint80 answeredInRound) = priceFeed.latestRoundData();
         if (answer <= 0) revert BadPrice();
         if (answeredInRound < roundId || updatedAt == 0 || updatedAt > block.timestamp || block.timestamp - updatedAt > maxStaleness) {
@@ -239,7 +239,7 @@ contract ElyfishVip is Ownable2Step, Pausable, ReentrancyGuard {
         _unpause();
     }
 
-    /// @notice send all the HYPE paid for VIP to `to`
+    /// @notice send all the ETH paid for VIP to `to`
     function withdraw(address payable to) external onlyOwner nonReentrant {
         if (to == address(0)) revert ZeroAddress();
         uint256 amount = address(this).balance;

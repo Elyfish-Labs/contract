@@ -8,28 +8,28 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {ILaunchRouter, IBurnable, PoolKey} from "./interfaces/ILaunchRouter.sol";
 
-/// @title Elyfish Revenue — where the game's HYPE goes, decided on chain
-/// @notice This contract owns the game's paid contracts (VIP, pet eggs, NFT skins, the HYPE trading post). Their HYPE can
+/// @title Elyfish Revenue — where the game's ETH goes, decided on chain
+/// @notice This contract owns the game's paid contracts (VIP, pet eggs, NFT skins, the ETH trading post). Their ETH can
 /// only leave them into here, and here it is split by where it came from, the moment it arrives:
-///   sales (VIP, pet eggs, NFT skins): 50 % platform, 20 % community, 30 % buyback and burn
+///   sales (VIP, pet eggs, NFT skins): 30 % platform, 30 % community, 40 % buyback and burn
 ///   trading post fees (3 % of a sale): 1 % platform, 2 % buyback and burn (parts 1 : 0 : 2)
-/// `sweep()` (anyone) pulls every source's HYPE in; `release()` (anyone) pays the platform and community wallets; the
+/// `sweep()` (anyone) pulls every source's ETH in; `release()` (anyone) pays the platform and community wallets; the
 /// buyback buys the game token with its share through a Montra LaunchRouter (Uniswap v4) and burns what it bought in the
 /// same transaction. A buyback needs a minimum output, so only the owner or a keeper runs it (a minimum taken on chain
 /// in the same block protects nothing against a sandwich); each one is capped.
 /// The owner still runs the paid contracts' own settings (prices, grants, airdrops, pausing) through `exec`, which
-/// refuses their withdraw functions: the HYPE goes through the split or not at all. The owner should be a multisig.
+/// refuses their withdraw functions: the ETH goes through the split or not at all. The owner should be a multisig.
 contract ElyfishRevenue is Ownable2Step, ReentrancyGuard {
     using SafeERC20 for IERC20;
 
-    /// @notice how one source's HYPE is divided: parts, not percentages (50 : 20 : 30, or 1 : 0 : 2)
+    /// @notice how one source's ETH is divided: parts, not percentages (30 : 30 : 40, or 1 : 0 : 2)
     struct Split {
         uint16 platform;
         uint16 community;
         uint16 buyback;
     }
 
-    /// @notice a paid contract this one owns: how to pull its HYPE (`pull(address to)`) and which split it uses
+    /// @notice a paid contract this one owns: how to pull its ETH (`pull(address to)`) and which split it uses
     struct Source {
         bytes4 pull;
         uint8 split;
@@ -40,18 +40,18 @@ contract ElyfishRevenue is Ownable2Step, ReentrancyGuard {
     uint256 public constant MAX_SOURCES = 16;
     /// @notice the most splits
     uint256 public constant MAX_SPLITS = 8;
-    /// @notice HYPE from anyone else (a gift, a stray transfer) uses split 0
+    /// @notice ETH from anyone else (a gift, a stray transfer) uses split 0
     uint8 public constant DEFAULT_SPLIT = 0;
     /// @notice where a token that can't burn itself is sent instead
     address public constant DEAD = 0x000000000000000000000000000000000000dEaD;
 
     address payable public platform;
     address payable public community;
-    /// @notice HYPE booked for each, not paid out yet
+    /// @notice ETH booked for each, not paid out yet
     uint256 public platformOwed;
     uint256 public communityOwed;
     uint256 public buybackPending;
-    /// @notice all HYPE ever booked to the buyback, spent on it and token burned (for the page that shows it)
+    /// @notice all ETH ever booked to the buyback, spent on it and token burned (for the page that shows it)
     uint256 public buybackSpent;
     uint256 public burned;
 
@@ -65,7 +65,7 @@ contract ElyfishRevenue is Ownable2Step, ReentrancyGuard {
     PoolKey internal _poolKey;
     bool public zeroForOne;
     bool public burnByCall;
-    /// @notice the most HYPE one buyback spends (keeps each buy small against the pool's depth)
+    /// @notice the most ETH one buyback spends (keeps each buy small against the pool's depth)
     uint256 public maxBuyback;
     mapping(address => bool) public keepers;
 
@@ -79,7 +79,7 @@ contract ElyfishRevenue is Ownable2Step, ReentrancyGuard {
     event Received(address indexed from, uint8 indexed split, uint256 amount, uint256 toPlatform, uint256 toCommunity, uint256 toBuyback);
     event Swept(address indexed source, uint256 amount);
     event Released(address indexed to, uint256 amount);
-    event BoughtBack(uint256 hypeIn, uint256 tokensOut);
+    event BoughtBack(uint256 ethIn, uint256 tokensOut);
     event Burned(uint256 amount, bool byCall);
     event Executed(address indexed target, bytes4 selector);
 
@@ -99,15 +99,15 @@ contract ElyfishRevenue is Ownable2Step, ReentrancyGuard {
     /// @param community_ the community wallet
     constructor(address owner_, address payable platform_, address payable community_) Ownable(owner_) {
         _setWallets(platform_, community_);
-        _splits.push(Split(50, 20, 30)); // 0: sales — VIP, pet eggs, NFT skins
+        _splits.push(Split(30, 30, 40)); // 0: sales — VIP, pet eggs, NFT skins
         _splits.push(Split(1, 0, 2)); // 1: trading post fees — 1 % platform, 2 % buyback of the 3 %
-        emit SplitSet(0, 50, 20, 30);
+        emit SplitSet(0, 30, 30, 40);
         emit SplitSet(1, 1, 0, 2);
     }
 
     // ── money in ────────────────────────────────────────────────────────────────────────────────────────────────
 
-    /// @notice HYPE arriving is split at once by who sent it (a listed source's split, anyone else's split 0); the
+    /// @notice ETH arriving is split at once by who sent it (a listed source's split, anyone else's split 0); the
     /// router's change during a buyback goes back to the buyback
     receive() external payable {
         if (_swapping) {
@@ -118,14 +118,14 @@ contract ElyfishRevenue is Ownable2Step, ReentrancyGuard {
         _book(msg.sender, s.listed ? s.split : DEFAULT_SPLIT, msg.value);
     }
 
-    /// @notice pull every listed source's HYPE in (anyone; a source with nothing, or that fails, is skipped)
+    /// @notice pull every listed source's ETH in (anyone; a source with nothing, or that fails, is skipped)
     function sweep() external nonReentrant returns (uint256 total) {
         for (uint256 i = 0; i < _sources.length; i++) {
             total += _pull(_sources[i]);
         }
     }
 
-    /// @notice pull one source's HYPE in (anyone)
+    /// @notice pull one source's ETH in (anyone)
     function sweepOne(address target) external nonReentrant returns (uint256) {
         if (!sources[target].listed) revert NotListed(target);
         return _pull(target);
@@ -150,7 +150,7 @@ contract ElyfishRevenue is Ownable2Step, ReentrancyGuard {
 
     // ── buyback and burn ────────────────────────────────────────────────────────────────────────────────────────
 
-    /// @notice buy the token with `amountIn` of the buyback's HYPE (at most maxBuyback) and burn what comes back
+    /// @notice buy the token with `amountIn` of the buyback's ETH (at most maxBuyback) and burn what comes back
     /// @param minOut the least token the buy may give (from an off-chain quote with slippage; never zero)
     function buyback(uint256 amountIn, uint256 minOut, uint256 deadline) external nonReentrant returns (uint256 out) {
         if (msg.sender != owner() && !keepers[msg.sender]) revert NotKeeper(msg.sender);
@@ -209,7 +209,7 @@ contract ElyfishRevenue is Ownable2Step, ReentrancyGuard {
         Ownable2Step(target).acceptOwnership();
     }
 
-    /// @notice hand a paid contract to a new owner (a new revenue contract, a migration). Its HYPE is pulled through
+    /// @notice hand a paid contract to a new owner (a new revenue contract, a migration). Its ETH is pulled through
     /// the split first.
     function handOver(address target, address newOwner) external onlyOwner nonReentrant {
         if (newOwner == address(0)) revert ZeroAddress();
@@ -233,7 +233,7 @@ contract ElyfishRevenue is Ownable2Step, ReentrancyGuard {
         emit SplitSet(id, platform_, community_, buyback_);
     }
 
-    /// @notice list a paid contract (or change / delist it): how to pull its HYPE and which split it uses
+    /// @notice list a paid contract (or change / delist it): how to pull its ETH and which split it uses
     function setSource(address target, bytes4 pull, uint8 split, bool listed) external onlyOwner {
         if (target == address(0) || target == address(this)) revert ZeroAddress();
         if (split >= _splits.length || (listed && pull == bytes4(0))) revert BadSplit();
@@ -254,11 +254,11 @@ contract ElyfishRevenue is Ownable2Step, ReentrancyGuard {
     }
 
     /// @notice where the buyback buys: Montra's LaunchRouter, the game token, its pool key, the direction of a buy
-    /// (true when HYPE is currency0, which it always is: the zero address sorts first), whether the token has burn()
+    /// (true when ETH is currency0, which it always is: the zero address sorts first), whether the token has burn()
     function setBuyback(address router_, address token_, PoolKey calldata key, bool zeroForOne_, bool burnByCall_, uint256 maxBuyback_) external onlyOwner {
         if (router_ == address(0) || token_ == address(0)) revert ZeroAddress();
         if (maxBuyback_ == 0 || maxBuyback_ > type(uint128).max) revert TooMuch(maxBuyback_, type(uint128).max);
-        // the pool must be HYPE against this token
+        // the pool must be ETH against this token
         address input = zeroForOne_ ? key.currency0 : key.currency1;
         address output = zeroForOne_ ? key.currency1 : key.currency0;
         if (input != address(0) || output != token_) revert BadSplit();
@@ -295,7 +295,7 @@ contract ElyfishRevenue is Ownable2Step, ReentrancyGuard {
         return _poolKey;
     }
 
-    /// @notice HYPE here that is booked (platform + community + buyback): always the whole balance
+    /// @notice ETH here that is booked (platform + community + buyback): always the whole balance
     function booked() public view returns (uint256) {
         return platformOwed + communityOwed + buybackPending;
     }
@@ -337,8 +337,8 @@ contract ElyfishRevenue is Ownable2Step, ReentrancyGuard {
         emit Burned(amount, false);
     }
 
-    /// what exec never calls: the paid contracts' withdraw functions (the HYPE goes through the split), and giving a
-    /// contract away (that is handOver, which pulls its HYPE through the split first)
+    /// what exec never calls: the paid contracts' withdraw functions (the ETH goes through the split), and giving a
+    /// contract away (that is handOver, which pulls its ETH through the split first)
     function _isWithdraw(bytes4 sel) private pure returns (bool) {
         return sel == bytes4(keccak256("withdraw(address)")) || sel == bytes4(keccak256("withdrawFees(address)"))
             || sel == bytes4(keccak256("transferOwnership(address)")) || sel == bytes4(keccak256("renounceOwnership()"));

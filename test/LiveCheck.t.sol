@@ -6,7 +6,7 @@ import {ElyfishSkins} from "../src/ElyfishSkins.sol";
 
 /// The collection as it is deployed (a fork of the chain; nothing is sent): this round's skins mint, every other one
 /// is refused, and over a cycle each skin gets its round.
-///   NFT=<address> forge test --match-contract LiveCheck --fork-url elysium_testnet -vv
+///   NFT=<address> forge test --match-contract LiveCheck --fork-url robinhood_testnet -vv
 contract LiveCheck is Test {
     function test_TheDeployedCollectionFollowsItsRotation() public {
         address at = vm.envOr("NFT", address(0));
@@ -21,7 +21,7 @@ contract LiveCheck is Test {
         uint256 open;
         uint256 refused;
         for (uint256 i = 0; i < n; i++) {
-            uint256 cost = nft.hypePrice(i, 1);
+            uint256 cost = nft.ethPrice(i, 1);
             bool onSale = nft.isOpen(i);
             if (!onSale) vm.expectRevert(abi.encodeWithSelector(ElyfishSkins.NotOnSale.selector, i));
             vm.prank(buyer);

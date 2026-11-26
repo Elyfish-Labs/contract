@@ -6,15 +6,15 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {ILaunchRouter, PoolKey} from "../interfaces/ILaunchRouter.sol";
 
-/// @title A stand-in for Montra's LaunchRouter on a testnet: the same swapExactIn / quoteExactIn, HYPE in, token out
-/// @notice Sells the token it holds at a fixed rate (tokens per HYPE, 18 decimals) that its owner sets, minus a fee
-/// in pips like a Montra pool's. Only buys (HYPE → token) of the one pool it was made for. Never use it on mainnet:
+/// @title A stand-in for Montra's LaunchRouter on a testnet: the same swapExactIn / quoteExactIn, ETH in, token out
+/// @notice Sells the token it holds at a fixed rate (tokens per ETH, 18 decimals) that its owner sets, minus a fee
+/// in pips like a Montra pool's. Only buys (ETH → token) of the one pool it was made for. Never use it on mainnet:
 /// point the revenue contract at Montra's LaunchRouter there.
 contract MockLaunchRouter is ILaunchRouter, Ownable {
     using SafeERC20 for IERC20;
 
     IERC20 public immutable token;
-    /// @notice tokens (wei) given for 1 HYPE before the fee
+    /// @notice tokens (wei) given for 1 ETH before the fee
     uint256 public rate;
     /// @notice the fee in pips (1,000,000 = 100 %), like a Montra pool's total
     uint24 public feePips;
@@ -54,7 +54,7 @@ contract MockLaunchRouter is ILaunchRouter, Ownable {
         emit Swapped(keccak256(abi.encode(s.key)), msg.sender, s.recipient, s.zeroForOne, s.amountIn, amountOut);
     }
 
-    /// @notice the HYPE the buys paid, to the owner
+    /// @notice the ETH the buys paid, to the owner
     function withdraw(address payable to) external onlyOwner {
         (bool ok,) = to.call{value: address(this).balance}("");
         require(ok, "send");

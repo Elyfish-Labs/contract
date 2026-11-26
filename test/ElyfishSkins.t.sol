@@ -153,14 +153,14 @@ contract ElyfishSkinsTest is Base {
     // ------------------------------------------------------------------ minting
 
     function test_MintPaysAndGivesTheRightTokens() public {
-        uint256 cost = nft.hypePrice(2, 3);   // a legendary rod: $50 each at $25 = 2 HYPE each
+        uint256 cost = nft.ethPrice(2, 3);   // a legendary rod: $50 each at $25 = 2 ETH each
         assertEq(cost, 6 ether);
         uint256 before = alice.balance;
         vm.expectEmit(true, true, false, true);
         emit ElyfishSkins.SkinsMinted(alice, 2, 101, 3, 6 ether);
         vm.prank(alice);
         nft.mint{value: 7 ether}(2, 3);
-        assertEq(alice.balance, before - 6 ether, "the extra HYPE came back");
+        assertEq(alice.balance, before - 6 ether, "the extra ETH came back");
         assertEq(address(nft).balance, 6 ether);
         assertEq(nft.totalSupply(), 3);
         assertEq(nft.remaining(2), 47);
@@ -182,7 +182,7 @@ contract ElyfishSkinsTest is Base {
         nft.mint{value: 100 ether}(0, 21);
         vm.expectRevert(abi.encodeWithSelector(ElyfishSkins.UnknownSkin.selector, 42));
         nft.mint{value: 100 ether}(42, 1);
-        uint256 cost = nft.hypePrice(0, 1);
+        uint256 cost = nft.ethPrice(0, 1);
         vm.expectRevert(abi.encodeWithSelector(ElyfishSkins.Underpaid.selector, cost, cost - 1));
         nft.mint{value: cost - 1}(0, 1);
         vm.stopPrank();
@@ -211,7 +211,7 @@ contract ElyfishSkinsTest is Base {
         vm.mockCallRevert(address(nft.priceFeed()), abi.encodeWithSignature("latestRoundData()"), "feed down");
         uint256 commonSkin = 27;   // Fossil Rod
         assertEq(nft.skin(commonSkin).rarity, 0);
-        assertEq(nft.hypePrice(commonSkin, 5), 0);
+        assertEq(nft.ethPrice(commonSkin, 5), 0);
         vm.prank(alice);
         nft.mint(commonSkin, 5);
         assertEq(nft.balanceOf(alice), 5);
@@ -266,7 +266,7 @@ contract ElyfishSkinsTest is Base {
         vm.expectRevert(ElyfishSkins.TransferFailed.selector);
         nc.go{value: 10 ether}(nft, 0);   // overpays: the refund fails, so nothing happens
         assertEq(nft.totalSupply(), 0);
-        uint256 cost = nft.hypePrice(0, 1);
+        uint256 cost = nft.ethPrice(0, 1);
         nc.go{value: cost}(nft, 0);   // exact: no refund needed
         assertEq(nft.totalSupply(), 1);
     }
@@ -274,14 +274,14 @@ contract ElyfishSkinsTest is Base {
     // ------------------------------------------------------------------ the price feed
 
     function test_PriceFollowsTheFeed() public {
-        assertEq(nft.hypePrice(0, 1), 2 ether);   // $50 at $25
+        assertEq(nft.ethPrice(0, 1), 2 ether);   // $50 at $25
         vm.prank(owner);
         feed.setAnswer(50e8);
-        assertEq(nft.hypePrice(0, 1), 1 ether);   // at $50
+        assertEq(nft.ethPrice(0, 1), 1 ether);   // at $50
         vm.prank(owner);
         feed.setAnswer(3e8);
-        assertEq(nft.hypePrice(0, 1), 16666666666666666667);   // $50 / $3, rounded up
-        (uint256 rate, uint8 dec) = nft.hypeUsd();
+        assertEq(nft.ethPrice(0, 1), 16666666666666666667);   // $50 / $3, rounded up
+        (uint256 rate, uint8 dec) = nft.ethUsd();
         assertEq(rate, 3e8);
         assertEq(dec, 8);
     }
@@ -290,19 +290,19 @@ contract ElyfishSkinsTest is Base {
         vm.prank(owner);
         feed.setAnswer(0);
         vm.expectRevert(ElyfishSkins.BadPrice.selector);
-        nft.hypePrice(0, 1);
+        nft.ethPrice(0, 1);
         vm.prank(owner);
         feed.setAnswer(-1);
         vm.expectRevert(ElyfishSkins.BadPrice.selector);
-        nft.hypePrice(0, 1);
+        nft.ethPrice(0, 1);
         vm.prank(owner);
         feed.setAnswer(25e8);
         uint256 at = block.timestamp;
         vm.warp(at + 1 hours);
-        nft.hypePrice(0, 1);   // exactly as old as allowed: fine
+        nft.ethPrice(0, 1);   // exactly as old as allowed: fine
         vm.warp(at + 1 hours + 1);
         vm.expectRevert(abi.encodeWithSelector(ElyfishSkins.StalePrice.selector, at));
-        nft.hypePrice(0, 1);
+        nft.ethPrice(0, 1);
         vm.prank(alice);
         vm.expectRevert(abi.encodeWithSelector(ElyfishSkins.StalePrice.selector, at));
         nft.mint{value: 100 ether}(0, 1);
@@ -312,26 +312,26 @@ contract ElyfishSkinsTest is Base {
         // answeredInRound behind the round
         vm.mockCall(address(feed), abi.encodeWithSignature("latestRoundData()"), abi.encode(uint80(5), int256(25e8), uint256(0), block.timestamp, uint80(4)));
         vm.expectRevert(abi.encodeWithSelector(ElyfishSkins.StalePrice.selector, block.timestamp));
-        nft.hypePrice(0, 1);
+        nft.ethPrice(0, 1);
         // never updated
         vm.mockCall(address(feed), abi.encodeWithSignature("latestRoundData()"), abi.encode(uint80(5), int256(25e8), uint256(0), uint256(0), uint80(5)));
         vm.expectRevert(abi.encodeWithSelector(ElyfishSkins.StalePrice.selector, 0));
-        nft.hypePrice(0, 1);
+        nft.ethPrice(0, 1);
         // from the future
         vm.mockCall(address(feed), abi.encodeWithSignature("latestRoundData()"), abi.encode(uint80(5), int256(25e8), uint256(0), block.timestamp + 1, uint80(5)));
         vm.expectRevert(abi.encodeWithSelector(ElyfishSkins.StalePrice.selector, block.timestamp + 1));
-        nft.hypePrice(0, 1);
+        nft.ethPrice(0, 1);
     }
 
     function test_FeedWithOtherDecimals() public {
-        MockPriceFeed f18 = new MockPriceFeed(owner, 18, 25e18, "HYPE / USD 18");
+        MockPriceFeed f18 = new MockPriceFeed(owner, 18, 25e18, "ETH / USD 18");
         vm.prank(owner);
         nft.setPriceFeed(address(f18), 2 hours);
-        assertEq(nft.hypePrice(0, 1), 2 ether);
-        MockPriceFeed f0 = new MockPriceFeed(owner, 0, 25, "HYPE / USD 0");
+        assertEq(nft.ethPrice(0, 1), 2 ether);
+        MockPriceFeed f0 = new MockPriceFeed(owner, 0, 25, "ETH / USD 0");
         vm.prank(owner);
         nft.setPriceFeed(address(f0), 2 hours);
-        assertEq(nft.hypePrice(0, 1), 2 ether);
+        assertEq(nft.ethPrice(0, 1), 2 ether);
     }
 
     // ------------------------------------------------------------------ the owner's settings
@@ -496,29 +496,29 @@ contract ElyfishSkinsTest is Base {
 
     function test_MockFeed() public {
         assertEq(feed.version(), 1);
-        assertEq(feed.description(), "HYPE / USD");
+        assertEq(feed.description(), "ETH / USD");
         (uint80 round,,,,) = feed.latestRoundData();
         (, int256 answer,,,) = feed.getRoundData(round);
         assertEq(answer, 25e8);
         vm.expectRevert("only the latest round");
         feed.getRoundData(round + 1);
         vm.prank(alice);
-        vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, alice));
+        vm.expectRevert(MockPriceFeed.NotAllowed.selector);   // (only the owner or the updater it names)
         feed.setAnswer(1);
     }
 
     // ------------------------------------------------------------------ fuzz
 
-    /// any skin, any quantity, any HYPE rate: the cost is the dollars at that rate rounded up, the buyer pays exactly
-    /// that, gets the next ids of that skin's block and the rest of the HYPE back
+    /// any skin, any quantity, any ETH rate: the cost is the dollars at that rate rounded up, the buyer pays exactly
+    /// that, gets the next ids of that skin's block and the rest of the ETH back
     function testFuzz_MintCost(uint256 skinId, uint256 qty, int256 rate, uint256 extra) public {
         skinId = bound(skinId, 0, 41);
         qty = bound(qty, 1, 20);
-        rate = int256(bound(uint256(rate), 1, 1_000_000e8));   // $0.00000001 .. $1,000,000 a HYPE
+        rate = int256(bound(uint256(rate), 1, 1_000_000e8));   // $0.00000001 .. $1,000,000 an ETH
         extra = bound(extra, 0, 100 ether);
         vm.prank(owner);
         feed.setAnswer(rate);
-        uint256 cost = nft.hypePrice(skinId, qty);
+        uint256 cost = nft.ethPrice(skinId, qty);
         assertEq(cost, expectedCost(skinId, qty));
         // never less than the dollars are worth: cost · rate ≥ usd (in the same units)
         assertGe(cost * uint256(rate), prices[rarities[skinId]] * qty * 1e18);
@@ -536,7 +536,7 @@ contract ElyfishSkinsTest is Base {
     function testFuzz_UnderpayFails(uint256 skinId, uint256 qty, uint256 short) public {
         skinId = bound(skinId, 0, 41);
         qty = bound(qty, 1, 20);
-        uint256 cost = nft.hypePrice(skinId, qty);
+        uint256 cost = nft.ethPrice(skinId, qty);
         short = bound(short, 1, cost);
         vm.prank(alice);
         vm.expectRevert(abi.encodeWithSelector(ElyfishSkins.Underpaid.selector, cost, cost - short));
@@ -573,7 +573,7 @@ contract ElyfishSkinsTest is Base {
         uint256 at = block.timestamp;
         vm.warp(at + age);
         if (age > limit) vm.expectRevert(abi.encodeWithSelector(ElyfishSkins.StalePrice.selector, at));
-        nft.hypePrice(0, 1);
+        nft.ethPrice(0, 1);
     }
 
     /// any royalty up to 10 % pays exactly that share; more is refused

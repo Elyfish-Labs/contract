@@ -30,7 +30,7 @@ contract RawFeed {
     }
 }
 
-/// a wallet that refuses HYPE (to see refunds and withdrawals fail cleanly)
+/// a wallet that refuses ETH (to see refunds and withdrawals fail cleanly)
 contract NoReceive {
     function buy(ElyfishVip vip, uint256 periods) external payable {
         vip.buy{value: msg.value}(periods);
@@ -67,7 +67,7 @@ abstract contract VipBase is Test {
 
     function setUp() public virtual {
         vm.warp(T0);
-        feed = new MockPriceFeed(owner, 8, 25e8, "HYPE / USD");
+        feed = new MockPriceFeed(owner, 8, 25e8, "ETH / USD");
         vip = new ElyfishVip(owner, address(feed), 1 hours, PRICE);
         vm.deal(alice, 1_000_000 ether);
         vm.deal(bob, 1_000_000 ether);
@@ -134,8 +134,8 @@ contract ElyfishVipTest is VipBase {
 
     // ── price ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-    function test_quote_is_12_dollars_in_hype() public view {
-        // $12 at $25 a HYPE = 0.48 HYPE
+    function test_quote_is_12_dollars_in_eth() public view {
+        // $12 at $25 an ETH = 0.48 ETH
         assertEq(vip.quote(1), 0.48 ether);
         assertEq(vip.quote(12), 5.76 ether);
     }
@@ -154,11 +154,11 @@ contract ElyfishVipTest is VipBase {
         assertApproxEqAbs(vip.quote(1), 0.161703 ether, 0.000001 ether);
     }
 
-    function test_hypeUsd_rejects_bad_answers() public {
+    function test_ethUsd_rejects_bad_answers() public {
         RawFeed raw = new RawFeed(8, 25e8);
         vm.prank(owner);
         vip.setPriceFeed(address(raw), 1 hours);
-        (uint256 rate, uint8 dec) = vip.hypeUsd();
+        (uint256 rate, uint8 dec) = vip.ethUsd();
         assertEq(rate, 25e8);
         assertEq(dec, 8);
 
@@ -474,7 +474,7 @@ contract ElyfishVipTest is VipBase {
     }
 
     function test_setPriceFeed() public {
-        MockPriceFeed f2 = new MockPriceFeed(owner, 18, 50e18, "HYPE / USD");
+        MockPriceFeed f2 = new MockPriceFeed(owner, 18, 50e18, "ETH / USD");
         vm.expectEmit(address(vip));
         emit ElyfishVip.PriceFeedSet(address(f2), 1 days);
         vm.prank(owner);
@@ -528,7 +528,7 @@ contract ElyfishVipTest is VipBase {
     // the testnet feed itself: only its owner moves it, only the latest round can be read
     function test_mock_feed() public {
         assertEq(feed.version(), 1);
-        assertEq(feed.description(), "HYPE / USD");
+        assertEq(feed.description(), "ETH / USD");
         (uint80 r, int256 a,, uint256 u, uint80 air) = feed.getRoundData(1);
         assertEq(r, 1);
         assertEq(a, 25e8);
@@ -537,7 +537,7 @@ contract ElyfishVipTest is VipBase {
         vm.expectRevert(bytes("only the latest round"));
         feed.getRoundData(2);
         vm.prank(alice);
-        vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, alice));
+        vm.expectRevert(MockPriceFeed.NotAllowed.selector);   // (only the owner or the updater it names)
         feed.setAnswer(1);
     }
 
@@ -550,7 +550,7 @@ contract ElyfishVipTest is VipBase {
         dec = uint8(bound(dec, 0, 18));
         rate = bound(rate, 1, 1e12 * 10 ** dec);
         periods = bound(periods, 1, 12);
-        MockPriceFeed f = new MockPriceFeed(owner, dec, int256(rate), "HYPE / USD");
+        MockPriceFeed f = new MockPriceFeed(owner, dec, int256(rate), "ETH / USD");
         vm.startPrank(owner);
         vip.setPriceFeed(address(f), 1 hours);
         vip.setPrice(usd);
@@ -668,15 +668,15 @@ contract ElyfishVipTest is VipBase {
         assertEq(vip.discountBps(1), 0);
         assertEq(vip.discountBps(2), 0);
         assertEq(vip.quote(1), 0.48 ether);
-        // 90 days: $36 → $28.80 = 1.152 HYPE at $25
+        // 90 days: $36 → $28.80 = 1.152 ETH at $25
         assertEq(vip.discountBps(3), 2000);
         assertEq(vip.usdCost(3), 28.8e8);
         assertEq(vip.quote(3), 1.152 ether);
-        // 180 days: $72 → $50.40 = 2.016 HYPE
+        // 180 days: $72 → $50.40 = 2.016 ETH
         assertEq(vip.discountBps(6), 3000);
         assertEq(vip.usdCost(6), 50.4e8);
         assertEq(vip.quote(6), 2.016 ether);
-        // 360 days: $144 → $86.40 = 3.456 HYPE
+        // 360 days: $144 → $86.40 = 3.456 ETH
         assertEq(vip.discountBps(12), 4000);
         assertEq(vip.usdCost(12), 86.4e8);
         assertEq(vip.quote(12), 3.456 ether);

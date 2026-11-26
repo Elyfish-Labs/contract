@@ -12,10 +12,10 @@ import {PoolKey} from "../src/interfaces/ILaunchRouter.sol";
 ///   PRIVATE_KEY   the deployer: owner of the paid contracts now, owner of the revenue contract after
 ///   PLATFORM / COMMUNITY   the two wallets (default: the deployer)
 ///   VIP, EGGS, SKINS, POST  the paid contracts (any left unset is skipped)
-///   MAX_BUYBACK   the most HYPE one buyback spends (default 1 HYPE)
-/// Testnet (MOCK=1): also deploys a stand-in game token and a router selling it (Montra is on mainnet only).
+///   MAX_BUYBACK   the most ETH one buyback spends (default 1 ETH)
+/// Testnet (MOCK=1): also deploys a stand-in game token and a router selling it (the launchpad is on mainnet only).
 /// Mainnet: TOKEN (the Montra launch token), ROUTER (Montra's LaunchRouter), HOOK (the launch hook), TICK_SPACING
-/// (200), the pool's fee field is the dynamic flag 0x800000 and HYPE is currency0.
+/// (200), the pool's fee field is the dynamic flag 0x800000 and ETH is currency0.
 contract DeployRevenue is Script {
     bytes4 internal constant WITHDRAW = bytes4(keccak256("withdraw(address)"));
     bytes4 internal constant WITHDRAW_FEES = bytes4(keccak256("withdrawFees(address)"));
@@ -36,7 +36,7 @@ contract DeployRevenue is Script {
         address hook;
         if (vm.envOr("MOCK", false)) {
             MockLaunchToken t = new MockLaunchToken("Mock Elyfish", "mFISH", 1_000_000_000e18, me);
-            // about Montra's opening price: 10,000,000 tokens a HYPE, a 1 % pool fee
+            // about Montra's opening price: 10,000,000 tokens an ETH, a 1 % pool fee
             MockLaunchRouter r = new MockLaunchRouter(me, t, 10_000_000e18, 10_000);
             t.transfer(address(r), 500_000_000e18);
             (token, router) = (address(t), address(r));

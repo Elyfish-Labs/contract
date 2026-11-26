@@ -3,7 +3,7 @@ src = "src"
 out = "out"
 libs = ["lib"]
 solc_version = "0.8.28"
-# (paris: no PUSH0 — runs on any EVM chain, Elysium / HyperEVM included)
+# (paris: no PUSH0 — runs on any EVM chain, Robinhood Chain included)
 evm_version = "paris"
 optimizer = true
 optimizer_runs = 500
@@ -19,4 +19,4 @@ depth = 64
 fail_on_revert = false
 
 [rpc_endpoints]
-elysium_testnet = "https://testnet-rpc.elysium.kinetiq.xyz"
+robinhood_testnet = "https://robinhood-sepolia-rpc.publicnode.com"

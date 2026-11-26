@@ -13,7 +13,7 @@ import {MockLaunchToken} from "../src/testnet/MockLaunchToken.sol";
 import {MockLaunchRouter} from "../src/testnet/MockLaunchRouter.sol";
 import {ILaunchRouter, PoolKey} from "../src/interfaces/ILaunchRouter.sol";
 
-/// a wallet that refuses HYPE until told otherwise
+/// a wallet that refuses ETH until told otherwise
 contract Refuser {
     bool public open;
 
@@ -50,7 +50,7 @@ contract OpenSource {
     receive() external payable {}
 }
 
-/// a router that sends back a tenth of the HYPE as change during the swap (Montra refunds unused native input)
+/// a router that sends back a tenth of the ETH as change during the swap (Montra refunds unused native input)
 contract ChangeRouter {
     MockLaunchToken internal token;
 
@@ -100,14 +100,14 @@ abstract contract RevenueBase is Test {
     uint256 internal signerKey;
     uint256 internal constant T0 = 1_800_000_000;
     uint256 internal constant SUPPLY = 1_000_000_000e18;
-    uint256 internal constant RATE = 1_000_000e18; // 1 HYPE = 1,000,000 tokens
+    uint256 internal constant RATE = 1_000_000e18; // 1 ETH = 1,000,000 tokens
     bytes4 internal constant WITHDRAW = bytes4(keccak256("withdraw(address)"));
     bytes4 internal constant WITHDRAW_FEES = bytes4(keccak256("withdrawFees(address)"));
 
     function setUp() public virtual {
         vm.warp(T0);
         (signer, signerKey) = makeAddrAndKey("game-server");
-        feed = new MockPriceFeed(owner, 8, 25e8, "HYPE / USD");
+        feed = new MockPriceFeed(owner, 8, 25e8, "ETH / USD");
         vip = new ElyfishVip(owner, address(feed), 1 hours, 12e8);
         eggs = new ElyfishPetEggs(owner, address(feed), 1 hours, 5e8);
         tp = new ElyfishTradingPost(owner, signer);
@@ -170,9 +170,9 @@ contract ElyfishRevenueTest is RevenueBase {
         assertEq(rev.community(), community);
         assertEq(rev.splitCount(), 2);
         ElyfishRevenue.Split memory s = rev.split(0);
-        assertEq(s.platform, 50);
-        assertEq(s.community, 20);
-        assertEq(s.buyback, 30);
+        assertEq(s.platform, 30);
+        assertEq(s.community, 30);
+        assertEq(s.buyback, 40);
         s = rev.split(1);
         assertEq(s.platform, 1);
         assertEq(s.community, 0);
@@ -193,16 +193,16 @@ contract ElyfishRevenueTest is RevenueBase {
 
     // ── the splits ──────────────────────────────────────────────────────────────────────────────────────────────
 
-    function test_sales_split_50_20_30() public {
+    function test_sales_split_30_30_40() public {
         vm.prank(alice);
         vip.buy{value: 0.48 ether}(1); // $12 at $25
         vm.prank(alice);
         eggs.buy{value: 0.2 ether}(1); // $5 at $25
         uint256 got = rev.sweep();
         assertEq(got, 0.68 ether);
-        assertEq(rev.platformOwed(), 0.34 ether);
-        assertEq(rev.communityOwed(), 0.136 ether);
-        assertEq(rev.buybackPending(), 0.204 ether);
+        assertEq(rev.platformOwed(), 0.204 ether);
+        assertEq(rev.communityOwed(), 0.204 ether);
+        assertEq(rev.buybackPending(), 0.272 ether);
         assertEq(address(rev).balance, rev.booked());
         assertEq(address(vip).balance, 0);
         assertEq(address(eggs).balance, 0);
@@ -220,13 +220,13 @@ contract ElyfishRevenueTest is RevenueBase {
         assertEq(address(0x5e11e7).balance, 2.91 ether);
     }
 
-    function test_hype_from_anyone_else_uses_split_0() public {
+    function test_eth_from_anyone_else_uses_split_0() public {
         vm.prank(alice);
         (bool ok,) = address(rev).call{value: 1 ether}("");
         assertTrue(ok);
-        assertEq(rev.platformOwed(), 0.5 ether);
-        assertEq(rev.communityOwed(), 0.2 ether);
-        assertEq(rev.buybackPending(), 0.3 ether);
+        assertEq(rev.platformOwed(), 0.3 ether);
+        assertEq(rev.communityOwed(), 0.3 ether);
+        assertEq(rev.buybackPending(), 0.4 ether);
     }
 
     function test_sweep_skips_empty_and_broken_sources() public {
@@ -256,14 +256,14 @@ contract ElyfishRevenueTest is RevenueBase {
         eggs.buy{value: 2 ether}(10);
         rev.sweep();
         rev.release();
-        assertEq(platform.balance, 1 ether);
-        assertEq(community.balance, 0.4 ether);
+        assertEq(platform.balance, 0.6 ether);
+        assertEq(community.balance, 0.6 ether);
         assertEq(rev.platformOwed(), 0);
         assertEq(rev.communityOwed(), 0);
-        assertEq(address(rev).balance, 0.6 ether);
+        assertEq(address(rev).balance, 0.8 ether);
         // nothing booked: nothing happens
         rev.release();
-        assertEq(platform.balance, 1 ether);
+        assertEq(platform.balance, 0.6 ether);
     }
 
     function test_a_refusing_wallet_keeps_its_share_here() public {
@@ -275,13 +275,13 @@ contract ElyfishRevenueTest is RevenueBase {
         eggs.buy{value: 2 ether}(10);
         rev.sweep();
         rev.release();
-        assertEq(rev.platformOwed(), 1 ether);
-        assertEq(rev.communityOwed(), 0.4 ether);
+        assertEq(rev.platformOwed(), 0.6 ether);
+        assertEq(rev.communityOwed(), 0.6 ether);
         p.setOpen(true);
         c.setOpen(true);
         rev.release();
-        assertEq(address(p).balance, 1 ether);
-        assertEq(address(c).balance, 0.4 ether);
+        assertEq(address(p).balance, 0.6 ether);
+        assertEq(address(c).balance, 0.6 ether);
     }
 
     // ── buyback and burn ────────────────────────────────────────────────────────────────────────────────────────
@@ -289,18 +289,18 @@ contract ElyfishRevenueTest is RevenueBase {
     function test_buyback_buys_and_burns() public {
         vm.prank(alice);
         eggs.buy{value: 2 ether}(10);
-        rev.sweep(); // 0.6 to the buyback
+        rev.sweep(); // 0.8 to the buyback
         uint256 supply = token.totalSupply();
-        uint256 expectOut = (0.6 ether - 0.006 ether) * RATE / 1e18; // 1 % pool fee
+        uint256 expectOut = (0.8 ether - 0.008 ether) * RATE / 1e18; // 1 % pool fee
         vm.prank(keeper);
-        uint256 out = rev.buyback(0.6 ether, expectOut, block.timestamp);
+        uint256 out = rev.buyback(0.8 ether, expectOut, block.timestamp);
         assertEq(out, expectOut);
         assertEq(token.totalSupply(), supply - out);
         assertEq(token.balanceOf(address(rev)), 0);
         assertEq(rev.burned(), out);
-        assertEq(rev.buybackSpent(), 0.6 ether);
+        assertEq(rev.buybackSpent(), 0.8 ether);
         assertEq(rev.buybackPending(), 0);
-        assertEq(address(router).balance, 0.6 ether);
+        assertEq(address(router).balance, 0.8 ether);
     }
 
     function test_buyback_without_burn_sends_to_dead() public {
@@ -341,10 +341,10 @@ contract ElyfishRevenueTest is RevenueBase {
         vm.startPrank(keeper);
         vm.expectRevert(ElyfishRevenue.NoMinimum.selector);
         rev.buyback(0.1 ether, 0, block.timestamp);
-        vm.expectRevert(abi.encodeWithSelector(ElyfishRevenue.TooMuch.selector, 0, 0.6 ether));
+        vm.expectRevert(abi.encodeWithSelector(ElyfishRevenue.TooMuch.selector, 0, 0.8 ether));
         rev.buyback(0, 1, block.timestamp);
-        vm.expectRevert(abi.encodeWithSelector(ElyfishRevenue.TooMuch.selector, 0.7 ether, 0.6 ether));
-        rev.buyback(0.7 ether, 1, block.timestamp);
+        vm.expectRevert(abi.encodeWithSelector(ElyfishRevenue.TooMuch.selector, 0.9 ether, 0.8 ether));
+        rev.buyback(0.9 ether, 1, block.timestamp);
         vm.stopPrank();
         // the cap per buy
         vm.prank(owner);
@@ -361,7 +361,7 @@ contract ElyfishRevenueTest is RevenueBase {
         vm.expectRevert(abi.encodeWithSelector(ElyfishRevenue.TooMuch.selector, uint256(type(uint128).max) + 1, type(uint128).max));
         rev.buyback(0.1 ether, uint256(type(uint128).max) + 1, block.timestamp);
         vm.stopPrank();
-        assertEq(rev.buybackPending(), 0.6 ether);
+        assertEq(rev.buybackPending(), 0.8 ether);
         assertEq(rev.buybackSpent(), 0);
     }
 
@@ -397,7 +397,7 @@ contract ElyfishRevenueTest is RevenueBase {
         assertEq(eggs.packsOf(alice), 2);
     }
 
-    function test_exec_refuses_taking_the_hype_or_the_contract() public {
+    function test_exec_refuses_taking_the_eth_or_the_contract() public {
         vm.startPrank(owner);
         vm.expectRevert(abi.encodeWithSelector(ElyfishRevenue.Refused.selector, WITHDRAW));
         rev.exec(address(vip), abi.encodeCall(ElyfishVip.withdraw, (payable(owner))));
@@ -428,7 +428,7 @@ contract ElyfishRevenueTest is RevenueBase {
         rev.exec(address(vip), abi.encodeCall(ElyfishVip.setPrice, (15e8)));
     }
 
-    function test_hand_over_pulls_the_hype_first() public {
+    function test_hand_over_pulls_the_eth_first() public {
         vm.prank(alice);
         vip.buy{value: 0.48 ether}(1);
         address next = makeAddr("next");
@@ -579,7 +579,7 @@ contract ElyfishRevenueTest is RevenueBase {
         assertTrue(ok);
         vm.prank(keeper);
         rev.buyback(1 ether, 5e18, block.timestamp);
-        assertEq(rev.buybackPending(), 3 ether - 1 ether + 0.1 ether);
+        assertEq(rev.buybackPending(), 4 ether - 1 ether + 0.1 ether);
         assertEq(address(rev).balance, rev.booked());
     }
 
@@ -594,7 +594,7 @@ contract ElyfishRevenueTest is RevenueBase {
         vm.prank(keeper);
         vm.expectRevert(abi.encodeWithSelector(ElyfishRevenue.TooMuch.selector, 5e18, 5e18 - 1));
         rev.buyback(1 ether, 5e18, block.timestamp);
-        assertEq(rev.buybackPending(), 3 ether);
+        assertEq(rev.buybackPending(), 4 ether);
     }
 
     function test_mock_router_withdraw_to_a_refuser_fails() public {

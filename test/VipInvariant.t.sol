@@ -14,7 +14,7 @@ contract VipHandler is Test {
     address[5] public actors; // the first four are on the airdrop list, the fifth never is
     bytes32 internal root;
 
-    uint256 public paid; // HYPE kept by the contract from purchases
+    uint256 public paid; // ETH kept by the contract from purchases
     uint256 public withdrawn;
     uint256 public buys;
     uint256 public claims;
@@ -178,13 +178,13 @@ contract VipInvariantTest is Test {
 
     function setUp() public {
         vm.warp(1_800_000_000);
-        feed = new MockPriceFeed(owner, 8, 25e8, "HYPE / USD");
+        feed = new MockPriceFeed(owner, 8, 25e8, "ETH / USD");
         vip = new ElyfishVip(owner, address(feed), 1 hours, 12e8);
         handler = new VipHandler(vip, feed, owner);
         targetContract(address(handler));
     }
 
-    /// the contract holds exactly what was paid and not yet withdrawn: no HYPE appears or goes missing
+    /// the contract holds exactly what was paid and not yet withdrawn: no ETH appears or goes missing
     function invariant_balance_is_paid_minus_withdrawn() public view {
         assertEq(address(vip).balance, handler.paid() - handler.withdrawn());
     }
