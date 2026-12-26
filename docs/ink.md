@@ -5,7 +5,7 @@ second, and Solidity contracts run without changes.
 
 ## Networks
 
-| | Ink Sepolia (now) | Ink (mainnet, planned) |
+| | Ink Sepolia (tests) | Ink mainnet (live) |
 |---|---|---|
 | Chain id | `763373` | `57073` |
 | RPC | `https://rpc-gel-sepolia.inkonchain.com` | `https://rpc-gel.inkonchain.com` |
@@ -31,7 +31,7 @@ and touches no funds.
 
 ## Deploy
 
-You need [Foundry](https://book.getfoundry.sh/getting-started/installation) and a little test ETH.
+You need [Foundry](https://book.getfoundry.sh/getting-started/installation) and a little ETH on the network you deploy to.
 
 ```bash
 git clone https://github.com/Elyfish-Labs/contract && cd contract
@@ -62,6 +62,21 @@ Set your own `SIGNER`, `KEEPER`, `PLATFORM` and `COMMUNITY` in a fork. The defau
 
 ## Mainnet
 
-Mainnet goes one contract at a time, with the other scripts in [`script/`](../script), after an outside audit. The
-stand-in token and router are replaced by $ELYFISH and its launchpad's router, and the owner becomes a multisig or a
-hardware wallet.
+[`DeployMainnet`](../script/DeployMainnet.s.sol) is what put Elyfish on Ink mainnet. It refuses any other chain and any
+ETH / USD answer that is old or out of range. It deploys the four paid contracts and the revenue split, and hands the
+four to the split.
+
+```bash
+# try it first: nothing is sent
+forge script script/DeployMainnet.s.sol --rpc-url ink --sender 0xYOUR_ADDRESS
+```
+
+It differs from `DeployAll` in three ways:
+
+- There is no token or router. `buyback` reverts with `NoBuyback`, and the 40 % waits in `buybackPending` until the owner
+  calls `setBuyback` after the $ELYFISH launch.
+- The feed is RedStone's on Ink mainnet, and a price older than 25 hours is refused.
+- The key comes from an encrypted keystore (`--keystore`). Forge asks for its password.
+
+The owner is a single wallet today. A multisig is the safer home for it, and `ElyfishRevenue` can move there with
+`transferOwnership` and `acceptOwnership`.

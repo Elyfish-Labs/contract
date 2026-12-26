@@ -6,12 +6,12 @@
 ![Foundry](https://img.shields.io/badge/built%20with-Foundry-1f2937)
 ![Tests](https://img.shields.io/badge/tests-199%20passing-38bdf8)
 ![Coverage](https://img.shields.io/badge/line%20coverage-99.8%25-38bdf8)
-![Network](https://img.shields.io/badge/network-Ink%20Sepolia-0a1220)
+![Network](https://img.shields.io/badge/network-Ink%20mainnet-0a1220)
 
 The on-chain side of **[Elyfish](https://elyfish.xyz)**, a free 3D fishing game that runs in the browser. Players
 pay in ETH for VIP time, pet eggs and NFT rods and bobbers, and they trade game items with each other. Every payment
-is split on chain: 30 % goes to the platform (team), 30 % to the community pool, and 40 % buys back **$ELYFISH**, the
-game token, and burns it.
+is split on chain: 30 % goes to the platform (team), 30 % to the community pool, and 40 % is kept to buy back
+**$ELYFISH**, the game token, and burn it once it launches.
 
 - [Documentation](#documentation)
 - [Contracts](#contracts)
@@ -83,21 +83,28 @@ A keeper, a small off-chain service, that calls `sweep`, `release` and `buyback`
 
 ## Deployments
 
-Ink Sepolia (chain id `763373`, RPC `https://rpc-gel-sepolia.inkonchain.com`, explorer `https://explorer-sepolia.inkonchain.com`):
+Ink mainnet (chain id `57073`, RPC `https://rpc-gel.inkonchain.com`, explorer `https://explorer.inkonchain.com`):
 
 | Contract | Address |
 |---|---|
-| ElyfishRevenue | not deployed yet |
-| ElyfishVip | not deployed yet |
-| ElyfishPetEggs | not deployed yet |
-| ElyfishSkins | not deployed yet |
-| ElyfishTradingPost | not deployed yet |
-| RedStone ETH / USD feed | `0xb4fe9028A4D4D8B3d00e52341F2BB0798860532C` |
-| MockLaunchToken (mFISH) | not deployed yet |
-| MockLaunchRouter | not deployed yet |
+| ElyfishRevenue | `0x3c10e06F9ab192b148465a0923Ae0b6689B577Bb` |
+| ElyfishVip | `0xFf4493275B34ACD4c843Ae49aa9807116F421ff3` |
+| ElyfishPetEggs | `0x35254168d2Ca0d7734273175C5AAc455cac47725` |
+| ElyfishSkins | `0xeEfB3B129EB0d4a0842b44e21A42BCCd00A9761B` |
+| ElyfishTradingPost | `0x7c34BA560f6194d7C44FCe3733D29528e53bCF90` |
+| RedStone ETH / USD feed | `0xe5867B1d421f0b52697F16e2ac437e87d66D5fbF` |
+| $ELYFISH and its launchpad router | not launched yet |
 
-ElyfishRevenue owns VIP, pet eggs, skins and the trading post. On mainnet (Ink, chain id `57073`), the stand-ins are
-replaced by the game token and the router of the launchpad it launches on, and the feed by the ETH / USD feed on Ink mainnet.
+| Wallet | Address | Role |
+|---|---|---|
+| Deployer | `0x3043A9459059386c7109d73b9DC3C6eCfEb3E09B` | owns ElyfishRevenue |
+| Team | `0x3bF7026B085a7Cd46AF84B83d18f6beE50d9E9A6` | receives the 30 % platform share |
+| Community | `0x756Ff55786a7D062BCA82df950aE7D0422E685ab` | receives the 30 % community share |
+| Keeper | `0x5490B6AA2a0D2461DEECA78D55EF7729FC7Eb4aC` | runs sweep, release and buyback |
+| Developer | `0x9C06C48D3438be654A41EFD24087AA19Bc124bb9` | no role in the contracts |
+
+ElyfishRevenue owns VIP, pet eggs, skins and the trading post. No buyback is set until the token launches: its 40 %
+collects in `buybackPending`, and the owner connects the token and router with `setBuyback`.
 
 ## Test results
 
@@ -185,7 +192,7 @@ Keep private keys out of files and shell history. Pass them only through the env
 - **Trading post listings are EIP-712 signatures** from the game server, with a price range and an expiry. A seller whose wallet refuses payment can withdraw it later.
 - **Payouts never block.** A wallet that refuses ETH keeps its share booked until a later `release`.
 
-The contracts have not had an external audit yet.
+The contracts have not had an outside audit. They hold real ETH on Ink mainnet.
 
 ## Help and community
 

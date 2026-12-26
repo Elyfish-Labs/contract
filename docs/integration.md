@@ -4,7 +4,7 @@ The examples use [viem](https://viem.sh) and Foundry's `cast`. Contract addresse
 [main README](../README.md#deployments).
 
 ```bash
-export RPC=https://rpc-gel-sepolia.inkonchain.com
+export RPC=https://rpc-gel.inkonchain.com
 ```
 
 ## Is this wallet VIP?
@@ -18,10 +18,10 @@ cast call $VIP "vipUntil(address)(uint64)" 0xWALLET --rpc-url $RPC
 
 ```js
 import { createPublicClient, createWalletClient, custom, http, parseAbi } from 'viem';
-import { inkSepolia } from 'viem/chains';
+import { ink } from 'viem/chains';
 
-const client = createPublicClient({ chain: inkSepolia, transport: http() });
-const wallet = createWalletClient({ chain: inkSepolia, transport: custom(window.ethereum) });
+const client = createPublicClient({ chain: ink, transport: http() });
+const wallet = createWalletClient({ chain: ink, transport: custom(window.ethereum) });
 const [account] = await wallet.requestAddresses();
 ```
 
@@ -67,7 +67,7 @@ Only the contract's `signer` can make a listing that sells. In your own deployme
 const listing = { id: 1n, seller, price: 10_000_000_000_000_000n, expiry: BigInt(Math.floor(Date.now() / 1000) + 3 * 86400) };
 
 const signature = await signer.signTypedData({
-  domain: { name: 'Elyfish Trading Post', version: '1', chainId: 763373, verifyingContract: POST },
+  domain: { name: 'Elyfish Trading Post', version: '1', chainId: 57073, verifyingContract: POST },
   types: { Listing: [
     { name: 'id', type: 'uint256' },
     { name: 'seller', type: 'address' },

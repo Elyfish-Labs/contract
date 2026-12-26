@@ -1,6 +1,6 @@
 # Security
 
-The contracts have **not been audited** by an outside firm. They run on a testnet until that is done.
+The contracts have **not been audited** by an outside firm. They run on Ink mainnet and hold real ETH.
 
 ## What each key can do
 
@@ -13,7 +13,7 @@ The contracts have **not been audited** by an outside firm. They run on a testne
 
 The owner's powers are real. An owner who changes `setWallets` or `setSplit` changes where future revenue goes, and
 `handOver` can move a contract out of the split. Each of these emits an event, so it can't happen unseen, but there is no
-timelock. This is why the owner on mainnet should be a multisig.
+timelock. The owner on mainnet is a single wallet today, so its key is the largest single risk. A multisig would lower it.
 
 ## Built-in protections
 
@@ -26,8 +26,8 @@ timelock. This is why the owner on mainnet should be a multisig.
 
 ## Known trade-offs
 
-- **Staleness.** The deployed limit is 7 days, because the testnet feed updates rarely. Mainnet should use a much shorter
-  one.
+- **Staleness.** Mainnet accepts a price up to 25 hours old. A large move in ETH that the feed has not written yet can
+  make a purchase a little cheap or dear.
 - **The skin order** is shuffled from the deployment block, which the deployer can influence before the contract exists.
 - **NFT metadata** sits on a CDN and can be updated by the owner.
 - **Game items** are held by the game server while listed. The contract can't force their delivery.
