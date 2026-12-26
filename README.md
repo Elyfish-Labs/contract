@@ -1,5 +1,7 @@
 # Elyfish Contracts
 
+![Players fishing off the north beach in Elyfish](docs/images/elyfish.webp)
+
 ![Solidity](https://img.shields.io/badge/solidity-0.8.28-363636?logo=solidity)
 ![Foundry](https://img.shields.io/badge/built%20with-Foundry-1f2937)
 ![Tests](https://img.shields.io/badge/tests-199%20passing-38bdf8)
@@ -11,6 +13,7 @@ pay in ETH for VIP time, pet eggs and NFT rods and bobbers, and they trade game 
 is split on chain: 30 % goes to the platform (team), 30 % to the community pool, and 40 % buys back **$ELYFISH**, the
 game token, and burns it.
 
+- [Documentation](#documentation)
 - [Contracts](#contracts)
 - [How the money flows](#how-the-money-flows)
 - [Deployments](#deployments)
@@ -19,6 +22,18 @@ game token, and burns it.
 - [Security model](#security-model)
 - [Help and community](#help-and-community)
 - [Maintainers](#maintainers)
+
+## Documentation
+
+| | |
+|---|---|
+| [Architecture](docs/architecture.md) | How the contracts, the game server and the keeper fit together |
+| [Elyfish on Ink](docs/ink.md) | Networks, price feed, and how to deploy and verify |
+| [Contract reference](docs/README.md#contract-reference) | Every function, limit, event and error, one page per contract |
+| [Integration guide](docs/integration.md) | Working examples with viem and `cast` |
+| [Security](docs/security.md) | Who can do what, known trade-offs, how to report a problem |
+
+New here? Start with [why the game uses Ink](docs/ink.md#why-ink).
 
 ## Contracts
 

@@ -46,9 +46,9 @@ contract DeployAll is Script {
         address feed = vm.envOr("FEED", REDSTONE_ETH_USD);
         uint256 staleness = vm.envOr("STALENESS", uint256(7 days));
         address signer = vm.envOr("SIGNER", 0x779B4689E78105270aaca2196C4c3fc24760886a);
-        address keeper = vm.envOr("KEEPER", 0x1D3ef2aaf652B5d481B248a961E02B75BA27F8cD);
-        address payable platform = payable(vm.envOr("PLATFORM", 0x1c0346d43BaA57E609638d069032d26216f024F7));
-        address payable community = payable(vm.envOr("COMMUNITY", 0xaC3e94Cf74BA07F98276D81fb84FBFF814190B18));
+        address keeper = vm.envOr("KEEPER", 0x5839cA0B384a96D02BA22698F612282ABbBeACa3);
+        address payable platform = payable(vm.envOr("PLATFORM", 0x814b26C0Ec14626e38Aff89fc3b106D56CF26CEF));
+        address payable community = payable(vm.envOr("COMMUNITY", 0xFf6b2fc9D60D4D065Da0e267fa2eB91D522738B9));
         uint256 maxBuyback = vm.envOr("MAX_BUYBACK", uint256(0.03 ether));
 
         vm.startBroadcast();
