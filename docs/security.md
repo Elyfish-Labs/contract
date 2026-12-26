@@ -26,7 +26,7 @@ timelock. The owner on mainnet is a single wallet today, so its key is the large
 
 ## Known trade-offs
 
-- **Staleness.** Mainnet accepts a price up to 25 hours old. A large move in ETH that the feed has not written yet can
+- **Staleness.** Mainnet accepts a price up to 3 hours old. A large move in ETH that the feed has not written yet can
   make a purchase a little cheap or dear.
 - **The skin order** is shuffled from the deployment block, which the deployer can influence before the contract exists.
 - **NFT metadata** sits on a CDN and can be updated by the owner.

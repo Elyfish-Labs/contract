@@ -11,7 +11,7 @@ second, and Solidity contracts run without changes.
 | RPC | `https://rpc-gel-sepolia.inkonchain.com` | `https://rpc-gel.inkonchain.com` |
 | Explorer | [explorer-sepolia.inkonchain.com](https://explorer-sepolia.inkonchain.com) | [explorer.inkonchain.com](https://explorer.inkonchain.com) |
 | Currency | test ETH ([faucet](https://faucet.inkfnd.com)) | ETH |
-| ETH / USD feed | RedStone `0xb4fe9028A4D4D8B3d00e52341F2BB0798860532C` | RedStone `0xe5867B1d421f0b52697F16e2ac437e87d66D5fbF` |
+| ETH / USD feed | RedStone `0xb4fe9028A4D4D8B3d00e52341F2BB0798860532C` | Chainlink `0x963d5d3aD2Dfd3fe759d376fF62A0963176DBdF5` |
 
 The public RPC answers `eth_getLogs` for at most 1,000 blocks at a time, about 17 minutes of Ink. Page through longer
 ranges, or read the view functions, which were written so that nobody has to scan logs.
@@ -20,7 +20,7 @@ ranges, or read the view functions, which were written so that nobody has to sca
 
 - **Block time.** One block a second keeps a purchase inside the flow of a game.
 - **ETH for everything.** Players pay for goods and gas in one currency.
-- **A push-style price feed.** RedStone's feed has Chainlink's `AggregatorV3Interface`, so the contracts need no special
+- **A price feed on chain.** Chainlink publishes ETH / USD on Ink through its `AggregatorV3Interface`, so the contracts need no special
   code for it.
 - **The same EVM.** The contracts are compiled for `paris`, without `PUSH0`, and run on Ink as they are.
 
@@ -75,7 +75,8 @@ It differs from `DeployAll` in three ways:
 
 - There is no token or router. `buyback` reverts with `NoBuyback`, and the 40 % waits in `buybackPending` until the owner
   calls `setBuyback` after the $ELYFISH launch.
-- The feed is RedStone's on Ink mainnet, and a price older than 25 hours is refused.
+- It started on RedStone's feed. [`SetPriceFeed`](../script/SetPriceFeed.s.sol) then moved the contracts to Chainlink's,
+  and a price older than 3 hours is refused.
 - The key comes from an encrypted keystore (`--keystore`). Forge asks for its password.
 
 The owner is a single wallet today. A multisig is the safer home for it, and `ElyfishRevenue` can move there with

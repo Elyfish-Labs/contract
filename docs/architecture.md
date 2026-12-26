@@ -13,7 +13,7 @@ flowchart TB
       NFT[ElyfishSkins]
       TP[ElyfishTradingPost]
       REV{{ElyfishRevenue}}
-      FEED[(RedStone ETH / USD)]
+      FEED[(Chainlink ETH / USD)]
       RT[Launchpad router]
     end
     SRV["Game server"]

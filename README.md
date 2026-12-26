@@ -92,7 +92,7 @@ Ink mainnet (chain id `57073`, RPC `https://rpc-gel.inkonchain.com`, explorer `h
 | ElyfishPetEggs | `0x35254168d2Ca0d7734273175C5AAc455cac47725` |
 | ElyfishSkins | `0xeEfB3B129EB0d4a0842b44e21A42BCCd00A9761B` |
 | ElyfishTradingPost | `0x7c34BA560f6194d7C44FCe3733D29528e53bCF90` |
-| RedStone ETH / USD feed | `0xe5867B1d421f0b52697F16e2ac437e87d66D5fbF` |
+| Chainlink ETH / USD feed | `0x963d5d3aD2Dfd3fe759d376fF62A0963176DBdF5` |
 | $ELYFISH and its launchpad router | not launched yet |
 
 | Wallet | Address | Role |
