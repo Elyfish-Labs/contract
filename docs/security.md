@@ -34,8 +34,8 @@ timelock. The owner on mainnet is a single wallet today, so its key is the large
 
 ## Tests
 
-`forge test` runs 199 tests: 147 unit, 28 fuzz with 2,000 runs each, and 24 invariants with 16,384 random calls each. One
-of them (`LiveCheck`) needs a deployed collection and a fork. Line coverage is 99.84 %. The invariants that matter most:
+`forge test` runs 204 tests: 151 unit, 29 fuzz with 2,000 runs each, and 24 invariants with 16,384 random calls each. Six
+of them need a fork (`LiveCheck` and `SwapRouterFork`). Line coverage without the swap router is 99.84 %. The invariants that matter most:
 
 - The revenue contract's balance equals what is booked.
 - Each side received exactly its share, and all bought tokens were burned.

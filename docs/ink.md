@@ -73,8 +73,8 @@ forge script script/DeployMainnet.s.sol --rpc-url ink --sender 0xYOUR_ADDRESS
 
 It differs from `DeployAll` in three ways:
 
-- There is no token or router. `buyback` reverts with `NoBuyback`, and the 40 % waits in `buybackPending` until the owner
-  calls `setBuyback` after the $ELYFISH launch.
+- It sets no token or router. [`SetBuyback`](../script/SetBuyback.s.sol) did that after the $ELYFISH launch: it checks the
+  pool, deploys `ElyfishSwapRouter` and calls `setBuyback`.
 - It started on RedStone's feed. [`SetPriceFeed`](../script/SetPriceFeed.s.sol) then moved the contracts to Chainlink's,
   and a price older than 3 hours is refused.
 - The key comes from an encrypted keystore (`--keystore`). Forge asks for its password.

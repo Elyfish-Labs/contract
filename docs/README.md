@@ -19,5 +19,6 @@ Five contracts run the paid side of [Elyfish](https://elyfish.xyz), a free 3D fi
 | [ElyfishSkins](contracts/skins.md) | 10,000 ERC-721 rod and bobber skins, two on sale each week |
 | [ElyfishTradingPost](contracts/trading-post.md) | Settles sales of game items between players, from signed listings |
 | [ElyfishRevenue](contracts/revenue.md) | Owns the four above, splits their ETH, buys back $ELYFISH and burns it |
+| [ElyfishSwapRouter](../src/ElyfishSwapRouter.sol) | Passes the buyback's ETH to the token's Uniswap v4 pool; keeps nothing |
 
 To play the game, go to [elyfish.xyz](https://elyfish.xyz). It is free and runs in the browser.

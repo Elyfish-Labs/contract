@@ -11,7 +11,7 @@
 The on-chain side of **[Elyfish](https://elyfish.xyz)**, a free 3D fishing game that runs in the browser. Players
 pay in ETH for VIP time, pet eggs and NFT rods and bobbers, and they trade game items with each other. Every payment
 is split on chain: 30 % goes to the platform (team), 30 % to the community pool, and 40 % is kept to buy back
-**$ELYFISH**, the game token, and burn it once it launches.
+**$ELYFISH**, the game token, and burn it.
 
 - [Documentation](#documentation)
 - [Contracts](#contracts)
@@ -43,8 +43,9 @@ New here? Start with [why the game uses Ink](docs/ink.md#why-ink).
 | [`ElyfishPetEggs`](src/ElyfishPetEggs.sol) | Pet egg packs: 10 eggs for $2. The contract counts each wallet's packs; the game server hatches them once. |
 | [`ElyfishSkins`](src/ElyfishSkins.sol) | ERC-721 rods and bobbers: 10,000 tokens, priced in USD per rarity, with ERC-2981 royalties and ERC-4906 metadata refresh. A rotation fixed at deployment: two skins are on sale each week (one legendary and one epic in the first), in a shuffled order that starts again after every skin has had its week. |
 | [`ElyfishTradingPost`](src/ElyfishTradingPost.sol) | A player-to-player market. The game server signs each listing (EIP-712). The buyer pays the seller 97 % and the trading post keeps a 3 % fee. |
-| [`ElyfishRevenue`](src/ElyfishRevenue.sol) | Owns the four contracts above and splits their revenue. It pays the platform and community wallets, then buys back $ELYFISH (the game token) through the launchpad router and burns it. |
-| [`ILaunchRouter`](src/interfaces/ILaunchRouter.sol) | The part of a launchpad's router the buyback uses (Uniswap v4 pool key, exact-input swap). |
+| [`ElyfishRevenue`](src/ElyfishRevenue.sol) | Owns the four contracts above and splits their revenue. It pays the platform and community wallets, then buys back $ELYFISH (the game token) through the router below and burns it. |
+| [`ElyfishSwapRouter`](src/ElyfishSwapRouter.sol) | The buyback's way into Uniswap v4: exact ETH in, token out, and a quote. No owner, no storage, no fee; it keeps nothing. |
+| [`ILaunchRouter`](src/interfaces/ILaunchRouter.sol) | The two router functions the buyback uses (Uniswap v4 pool key, exact-input swap and quote). |
 | [`testnet/`](src/testnet) | Stand-ins: an ETH / USD price feed (tests only; Ink Sepolia has RedStone), a launch token and a router with the same ABI as a launchpad's. |
 
 All contracts use OpenZeppelin `Ownable2Step`, `Pausable` and `ReentrancyGuard` where they hold or move funds.
@@ -62,7 +63,7 @@ flowchart LR
   TP -->|3 % fee| R
   R -->|release| PL[Platform wallet]
   R -->|release| CO[Community wallet]
-  R -->|buyback| RT[Launchpad router] -->|ELYFISH| B[(burned)]
+  R -->|buyback| RT[ElyfishSwapRouter] -->|ELYFISH| B[(burned)]
 ```
 
 | Source | Platform (team) | Community | Buy back $ELYFISH and burn |
@@ -93,7 +94,8 @@ Ink mainnet (chain id `57073`, RPC `https://rpc-gel.inkonchain.com`, explorer `h
 | ElyfishSkins | `0xeEfB3B129EB0d4a0842b44e21A42BCCd00A9761B` |
 | ElyfishTradingPost | `0x7c34BA560f6194d7C44FCe3733D29528e53bCF90` |
 | Chainlink ETH / USD feed | `0x963d5d3aD2Dfd3fe759d376fF62A0963176DBdF5` |
-| $ELYFISH and its launchpad router | not launched yet |
+| Game token, ELYFISH (ticker FISH) | `0x5db9BaE9b95978DdE55e65f6c16C50bdb070bc18` |
+| ElyfishSwapRouter (the buyback's way into Uniswap v4) | `0x4682872AD0591592995823A9aFf716c77b8a3606` |
 
 | Wallet | Address | Role |
 |---|---|---|
@@ -103,8 +105,9 @@ Ink mainnet (chain id `57073`, RPC `https://rpc-gel.inkonchain.com`, explorer `h
 | Keeper | `0x5490B6AA2a0D2461DEECA78D55EF7729FC7Eb4aC` | runs sweep, release and buyback |
 | Developer | `0x9C06C48D3438be654A41EFD24087AA19Bc124bb9` | no role in the contracts |
 
-ElyfishRevenue owns VIP, pet eggs, skins and the trading post. No buyback is set until the token launches: its 40 %
-collects in `buybackPending`, and the owner connects the token and router with `setBuyback`.
+ElyfishRevenue owns VIP, pet eggs, skins and the trading post. The buyback was connected to
+the token on 27 December 2026 with [`SetBuyback`](script/SetBuyback.s.sol): the ETH / FISH pool on Uniswap v4 (fee `0`,
+tick spacing `60`, hook `0xCc3481b6Dbae518fb710447F8b0c6E67302F3ffF`), at most 0.02 ETH per buyback.
 
 ## Test results
 
@@ -126,7 +129,8 @@ collects in `buybackPending`, and the owner connects the token and router with `
 | RevenueInvariant | — | — | 5 | ✅ 5 / 5 |
 | MockPriceFeed | 2 | — | — | ✅ 2 / 2 |
 | LiveCheck (the deployed collection, on a fork) | 1 | — | — | ✅ 1 / 1 |
-| **Total** | **147** | **28** | **24** | **✅ 199 / 199** |
+| SwapRouterFork (the real pool and revenue contract, on an Ink fork) | 4 | 1 | — | ✅ 5 / 5 |
+| **Total** | **151** | **29** | **24** | **✅ 204 / 204** |
 
 Every one of the 24 invariants held through all its runs, with 0 reverts. Among them:
 
@@ -136,7 +140,7 @@ Every one of the 24 invariants held through all its runs, with 0 reverts. Among 
 - **Skins:** funds and supply add up; token blocks fill from the start; tokens stay what they were minted as; only the owner can do owner things.
 - **Skins' rotation** (`test/SkinsSchedule.t.sol`): nothing is ever minted while its skin is not on sale, by a buyer or by the owner; a skin on sale with stock is never refused to a paying buyer; a round's skins never change inside the round and every cycle brings the same skins back in the same rounds; at any time exactly two skins are on sale, the two the clock says. Fuzzed over any launch, round length, number of skins a round, deployment block and any collection.
 
-`forge coverage` (contracts in `src/`):
+`forge coverage` (contracts in `src/`; ElyfishSwapRouter is tested on a fork and is not in this table):
 
 | File | Lines | Statements | Branches | Functions |
 |---|---|---|---|---|
@@ -160,6 +164,8 @@ forge install foundry-rs/forge-std@v1.17.0 OpenZeppelin/openzeppelin-contracts@v
 forge build
 forge test                                 # unit, fuzz and invariant tests
 forge test --match-contract RevenueInvariantTest -vv
+# the swap router against the real pool; skipped without the fork
+forge test --match-contract SwapRouterFork --fork-url https://rpc-gel.inkonchain.com --evm-version cancun
 forge coverage --report summary --no-match-coverage "(test|script|lib)/"
 ```
 

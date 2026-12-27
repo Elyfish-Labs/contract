@@ -16,8 +16,8 @@ ETH sent here directly is divided with split 0, like a sale.
 
 ## For the owner or a keeper
 
-`buyback(amountIn, minOut, deadline)` spends up to `maxBuyback` of the buyback share on the game token through the
-launchpad's router and burns what arrives, in one transaction. `minOut` can't be zero. It has to come from a quote made
+`buyback(amountIn, minOut, deadline)` spends up to `maxBuyback` of the buyback share on the game token through
+`ElyfishSwapRouter` and burns what arrives, in one transaction. `minOut` can't be zero. It has to come from a quote made
 off chain, because a minimum computed in the same block gives no protection against a sandwich. The contract measures its
 own token balance before and after and ignores the amount the router reports.
 
